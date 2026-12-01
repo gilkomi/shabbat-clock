@@ -8,6 +8,10 @@ No code changes are needed. There are four sets of files; English is the source 
 | Notifications to phones | `messages/en.json` | `messages/<lang>.json` |
 | The two pages and the card | `frontend/translations/en.json` | `frontend/translations/<lang>.json` |
 
+The two pages' texts (`frontend/translations/`) are generated for English and Hebrew from one table in
+`frontend-src/translations/build-translations.mjs`; do not edit those two files by hand. For any other
+language, just add your own copy there as described below.
+
 1. Copy the English file to `<lang>.json` (for example `ar.json`, `ru.json`, `pt-BR.json`).
 2. Translate the **values**, never the keys.
 3. Keep every `{placeholder}` exactly as it is (`{count}`, `{name}` ...). Word order may change.

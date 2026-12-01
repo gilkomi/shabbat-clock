@@ -29,6 +29,56 @@ A Home Assistant integration that runs your home through Shabbat and Yom Tov.
 * **Checks itself** before Shabbat (readiness check), tells you only if something needs attention,
   and sends one summary when Shabbat ends.
 
+## All the features
+
+**The cycle**
+* Shabbat, Yom Tov, a holiday that follows Shabbat and multi-day holidays are one *block*; the end is
+  evaluated (with a watchdog) and extended while the Jewish Calendar says melacha is still forbidden.
+* Entry and exit offsets (minutes), so lights and devices can start earlier or finish later.
+* A restart of Home Assistant in the middle of Shabbat keeps what was done (or re-applies it, your choice).
+
+**Deciding whether you are home**
+* A question on every phone hours before entry; the first answer wins; a reminder; the answer can be
+  corrected until entry.
+* Presence from phones is used as a hint. If nobody answers, a safe default applies (safe, home or away).
+* *Not home:* everything configured is switched off, with a list of lights to leave out and a choice of
+  doing it at entry or at the decision.
+* **Skip this Shabbat** for any single zone or device; it resets by itself afterwards.
+
+**Lights (zones)**
+* Rooms are grouped into zones, each room in one zone; one 24-hour dial of 96 pins per zone, or
+  *on all Shabbat*. A single light can be moved to another zone.
+* What a zone does at entry (follow the dial, on, off) and at exit.
+
+**Other devices**
+* Switches, fans, air conditioners, shutters and covers, media players, scenes and scripts, each with
+  time windows and its own settings, checked against what the entity supports.
+* Compressor protection for air conditioners; a device that is switched off only when it has finished
+  working (a power sensor stays below a limit); verified commands with retries.
+* **Appliance cycles** (dishwasher, washer, dryer): a run started inside a window only when ready,
+  prepared step by step, checked to have started, followed to the end, never with the appliance's own
+  delayed start. A vendor profile pre-fills it for known appliances.
+* Actions before Shabbat (an appliance's own Sabbath mode) and after it (retried until they work, with
+  restoring the previous state).
+* Safety classes (heating, water, access): switch-off only unless you approve otherwise, with a
+  recorded approval and a time limit.
+
+**Before and after**
+* A shared **checklist** on all phones. A **readiness check** before entry that tells you only if
+  something needs attention. A **preview** of everything that will happen. **Simulation mode** that logs
+  without operating anything. A **test cycle** on a weekday that really operates only the entities you
+  name, with pacing and fault injection.
+* One summary message when Shabbat ends; quiet during Shabbat itself.
+* Pauses the automations you choose, and gives them back afterwards.
+
+**Pages and people**
+* A view page and a settings page in the sidebar, a card for dashboards and a wall-tablet mode;
+  clocks can be arranged and hidden; dates, Hebrew date, holiday and Torah portion.
+* Roles (administrator, member, viewer, none) enforced everywhere; each person picks their own language
+  for the pages and the notifications; Hebrew and English are included and a language is a file.
+* Repairs for problems it finds, Diagnostics, events for your own automations, services for everything
+  the pages do.
+
 ## The view page
 
 Everyone allowed in sees **all the clocks at once**, no tabs and no selector.
@@ -193,7 +243,8 @@ Devices & services, Add integration, **Shabbat Clock**.
 For everyone allowed: `set_plan`, `skip_circuit`, `skip_device`, `simulate`, `send_question_now`,
 `send_checklist_now`. For administrators: `run_preflight`, `run_zone`, `run_device`,
 `discover_devices`, `suggest_native_actions`, `reset_checklist`, `save_zone`, `delete_zone`,
-`set_light_zone`, `save_device`, `delete_device`, `list_config`. Events: `shabbat_clock_entered`,
+`set_light_zone`, `save_device`, `delete_device`, `list_config`, `start_test_cycle`,
+`stop_test_cycle`. Events: `shabbat_clock_entered`,
 `shabbat_clock_exited`, `shabbat_clock_plan_changed`. Diagnostics can be downloaded from the
 integration page (names, entity ids and user ids are removed).
 
@@ -215,5 +266,6 @@ node e2e/smoke.mjs                   # browser test (needs Chrome or Edge); also
 ```
 
 The built front end is committed under `custom_components/shabbat_clock/frontend`, so installing
-needs no npm. CI fails if it is out of date. See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md)
+needs no npm. CI fails if it is out of date. See [CONTRIBUTING.md](CONTRIBUTING.md) (how to contribute),
+[CONTRIBUTING-profiles.md](CONTRIBUTING-profiles.md) (vendor profiles), [SECURITY.md](SECURITY.md)
 and [CHANGELOG.md](CHANGELOG.md).
