@@ -450,3 +450,58 @@ async def test_an_appliance_cycle_is_saved_with_who_acknowledged_it(api, hass):
         "admin", "device/save", fields={**fields, "safety": {}, "name": "Other"}
     )
     assert unacknowledged["success"] is False
+
+
+async def test_a_vendor_profile_suggests_a_cycle_for_a_known_appliance(api, hass):
+    from homeassistant.helpers import entity_registry as er
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    owner = MockConfigEntry(domain="midea_ac_lan")
+    owner.add_to_hass(hass)
+    registry = er.async_get(hass)
+
+    def add(domain: str, name: str, state: str, **attrs):
+        item = registry.async_get_or_create(
+            domain,
+            "midea_ac_lan",
+            f"midea_ac_lan.42_{name}",
+            suggested_object_id=f"42_{name}",
+            config_entry=owner,
+        )
+        hass.states.async_set(item.entity_id, state, attrs)
+        return item
+
+    start = add("button", "start", "unknown")
+    add("switch", "power", "off")
+    add("select", "program", "eco_wash", options=["eco_wash", "fast_wash"])
+    add("binary_sensor", "door", "off")
+    add("sensor", "status", "power_off")
+
+    result = (await api.send("admin", "device/suggest_cycle", entity=start.entity_id))["result"]
+    suggestion = result["suggestion"]
+    assert suggestion["profile"] == "midea_ac_lan"
+    cycle = suggestion["cycle"]
+    assert [s["entity"] for s in cycle["prepare_steps"]] == ["switch.42_power", "select.42_program"]
+    assert cycle["ready_when"][0] == {
+        "entity": "binary_sensor.42_door",
+        "state": "off",
+        "label": "door_closed",
+    }
+    # the suggestion is a normal cycle: it can be saved as it is
+    saved = await api.send(
+        "admin",
+        "device/save",
+        fields={
+            "name": "Dishwasher",
+            "entity": start.entity_id,
+            "windows": [{"from": "20:30", "to": "22:30", "settings": {"program": "eco_wash"}}],
+            "safety": {"ack_cycle": True},
+            "cycle": cycle,
+        },
+    )
+    assert saved["success"], saved
+
+    # an appliance no profile knows gets no suggestion
+    other = registry.async_get_or_create("button", "other", "x_start", suggested_object_id="x")
+    nothing = (await api.send("admin", "device/suggest_cycle", entity=other.entity_id))["result"]
+    assert nothing["suggestion"] is None

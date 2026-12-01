@@ -746,6 +746,14 @@ async def _device_save(hass, coordinator, connection, msg, role):
     return device.to_dict()
 
 
+@command("device/suggest_cycle", ROLE_ADMIN, {vol.Required("entity"): str})
+async def _device_suggest_cycle(hass, coordinator, connection, msg, role):
+    """A starting point for an appliance cycle from a vendor profile, when one fits."""
+    from .profiles import suggest_cycle
+
+    return {"suggestion": suggest_cycle(hass, registry_id(hass, msg["entity"]))}
+
+
 @command("device/delete", ROLE_ADMIN, {vol.Required("device_id"): str})
 async def _device_delete(hass, coordinator, connection, msg, role):
     coordinator.devices.delete_device(msg["device_id"])

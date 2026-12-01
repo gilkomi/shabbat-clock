@@ -125,6 +125,7 @@ export class TabDevices extends TabBase {
   @state() private suggestions: any[] = [];
   @state() private powerSensors: PowerSensor[] = [];
   @state() private showAll = false;
+  @state() private cycleSuggestion: { profile: string; cycle: Record<string, any>; notes: string[] } | null = null;
 
   protected updated(): void {
     if (this.selectId && !this.draft && !this.picking) {
@@ -189,6 +190,9 @@ export class TabDevices extends TabBase {
 
   private async loadAux(entity: string): Promise<void> {
     this.suggestions = await this.api.call("device/suggest", { entity }).catch(() => []);
+    this.cycleSuggestion = this.draft?.cycle
+      ? ((await this.api.call<{ suggestion: any }>("device/suggest_cycle", { entity }).catch(() => null))?.suggestion ?? null)
+      : null;
     const sensors = await this.api.call<PowerSensor[]>("device/power_sensors", { entity }).catch(() => []);
     this.powerSensors = Array.isArray(sensors) ? sensors : [];
   }
@@ -433,6 +437,13 @@ export class TabDevices extends TabBase {
       </div>
       <div class="muted">${t("cycle.intro")}</div>
       ${d.id ? cycleStatus(status) : nothing}
+      ${this.cycleSuggestion
+        ? html`<div class="warn">
+            <button @click=${() => this.patch({ cycle: cycleFromServer(this.cycleSuggestion!.cycle) })}>
+              ${t("cycle.fill", { name: this.cycleSuggestion.profile })}</button>
+            <div class="muted">${t("cycle.fill_notes")}</div>
+          </div>`
+        : nothing}
       ${this.cycleWindows(d)}
       ${cycleConfig(cycle, (next) => this.patch({ cycle: next }))}
       <h3>${t("device.safety")}</h3>

@@ -283,6 +283,8 @@
   "field.tilt_position": "Tilt %",
   "field.activate": "Scene / script",
   "adapter.cycle": "Appliance cycles (buttons)",
+  "cycle.fill": "Fill in from the appliance's integration ({name})",
+  "cycle.fill_notes": "A suggestion only. Check the door state and the states that mean finished: they were guessed from names.",
   "cycle.kind": "Appliance cycle",
   "cycle.intro": "The appliance is started by Shabbat Clock at the time you choose, without the appliance's own delayed start. Each window allows one run.",
   "cycle.make_cycle": "Use as an appliance cycle",

@@ -308,6 +308,11 @@ const T = {
 
   // appliance cycles (spec 10א.14)
   "adapter.cycle": ["Appliance cycles (buttons)", "מחזורי מכשיר (כפתורים)"],
+  "cycle.fill": ["Fill in from the appliance's integration ({name})", "למלא מהאינטגרציה של המכשיר ({name})"],
+  "cycle.fill_notes": [
+    "A suggestion only. Check the door state and the states that mean finished: they were guessed from names.",
+    "הצעה בלבד. כדאי לבדוק את מצב הדלת ואת המצבים שמסמנים סיום: הם נוחשו לפי שמות.",
+  ],
   "cycle.kind": ["Appliance cycle", "מחזור מכשיר"],
   "cycle.intro": ["The appliance is started by Shabbat Clock at the time you choose, without the appliance's own delayed start. Each window allows one run.", "Shabbat Clock מפעיל את המכשיר בשעה שבחרת, בלי ההתחלה המושהית של המכשיר עצמו. כל חלון מאפשר מחזור אחד."],
   "cycle.make_cycle": ["Use as an appliance cycle", "להשתמש כמחזור מכשיר"],
