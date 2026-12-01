@@ -4,7 +4,7 @@ Versions follow [Semantic Versioning](https://semver.org/). Before 1.0 a minor v
 change stored data; the store is migrated automatically and an export (Settings, Diagnostics)
 is always possible first.
 
-## Unreleased
+## 0.7.0
 
 * **Appliance cycles:** a new kind of device for a dishwasher, washer or dryer. One run per window,
   started only when the appliance is ready, prepared step by step, checked to have started, and
