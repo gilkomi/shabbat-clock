@@ -354,3 +354,20 @@ async def test_the_api_takes_entity_ids_and_shows_them_back(hass, jewish_calenda
     assert shown["cycle"]["ready_when"][0]["entity"] == "binary_sensor.dw_door"
     assert shown["cycle"]["prepare_steps"][0]["verify"]["entity"] == "switch.dw_power"
     assert shown["cycle"]["finished_when"]["entity"] == "sensor.dw_watts"
+
+
+async def test_the_preview_lists_each_run_that_may_start(hass, jewish_calendar, freezer):
+    from custom_components.shabbat_clock.simulate import simulate
+
+    c, g = await begin(hass, jewish_calendar, freezer)
+    dw = Dishwasher(hass, g)
+    second = {"id": "day", "from": "13:00", "to": "15:00", "settings": {"program": "fast"}}
+    device = dw.create(c, windows=[WINDOW, second])
+    await reach_entry(hass, freezer, c)
+    events = [e for e in simulate(c)["events"] if e["id"] == device.id]
+    assert [e["what"] for e in events] == ["start run (eco)", "start run (fast)"]
+    assert all(e["reason"] == "cycle" for e in events)
+    assert dw.calls == []  # a preview never operates anything
+
+    c.cycle.skips[c.devices.device_key(device.id)] = "off"
+    assert not [e for e in simulate(c)["events"] if e["id"] == device.id]

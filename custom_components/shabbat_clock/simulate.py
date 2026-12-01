@@ -94,6 +94,10 @@ def simulate(coordinator: ShabbatCoordinator) -> dict[str, Any]:
             continue
         off = devices._off(device)
         skip = skips.get(devices.device_key(device.id))
+        if device.is_cycle:
+            if skip is None:
+                _simulate_cycle(add, device, zones, cycle, start_minute)
+            continue
         if skip is not None:
             desired = device.skip_desired(off, skip)
             if desired.kind == "set":
@@ -158,6 +162,29 @@ def simulate(coordinator: ShabbatCoordinator) -> dict[str, Any]:
 
     events.sort(key=lambda event: (event["at"], event["kind"], event["name"]))
     return {"cycle_id": cycle.cycle_id, "plan": cycle.plan.value, "events": events}
+
+
+def _simulate_cycle(add, device, zones, cycle, start_minute: int) -> None:
+    """An appliance cycle starts a run (if it is ready) when each of its windows opens."""
+
+    def label(window) -> str:
+        program = window["settings"].get("program")
+        return f"start run ({program})" if program else "start run"
+
+    window = device.window_at(start_minute)
+    if window is not None:  # already open at entry: it is tried straight away
+        add(cycle.entry_at, "device", device.id, device.name, label(window), "cycle")
+    previous = window["id"] if window else None
+    moment = cycle.entry_at
+    while moment < cycle.exit_at:
+        moment = _next_slot(moment)
+        if moment >= cycle.exit_at:
+            break
+        window = device.window_at(zones.local_minute(moment))
+        now_id = window["id"] if window else None
+        if window is not None and now_id != previous:
+            add(moment, "device", device.id, device.name, label(window), "cycle")
+        previous = now_id
 
 
 def _next_slot(moment):

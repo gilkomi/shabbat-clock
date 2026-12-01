@@ -4,6 +4,15 @@ Versions follow [Semantic Versioning](https://semver.org/). Before 1.0 a minor v
 change stored data; the store is migrated automatically and an export (Settings, Diagnostics)
 is always possible first.
 
+## Unreleased
+
+* **Appliance cycles:** a new kind of device for a dishwasher, washer or dryer. One run per window,
+  started only when the appliance is ready, prepared step by step, checked to have started, and
+  followed to the end, without the appliance's own delayed start. Needs an explicit approval, is capped
+  per Shabbat and reports a missed or overlong run after Shabbat. Includes a readiness check before
+  Shabbat, entries in the preview, a settings form, a status line on the view page and a suggestion
+  for Midea dishwashers (`midea_ac_lan`).
+
 ## 0.6.x
 
 * A switch can be switched off only once it has finished working: pick a power or current sensor,

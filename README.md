@@ -117,6 +117,28 @@ covers, media players, scenes and scripts. Settings are checked against what the
   switching on, with a recorded approval and a time limit; opening and unlocking classes are
   protected the same way. Switch-offs of risky devices are tried up to five times.
 
+### Appliance cycles (dishwasher, washer, dryer)
+
+Some appliances run a program instead of holding a state. Add one as an **appliance cycle**: pick its
+start button (or a switch or script) and give each window a time range, and a program if the appliance
+has several. The integration starts one run per window, **without using the appliance's own delayed
+start** (which, on some appliances, makes the door beep at every opening).
+
+* **Ready to run:** every condition you list (for example *door closed*, *not running*) must be true.
+  Otherwise it tries again every few minutes until the window ends. An entity that cannot be read is
+  never taken as ready.
+* **Preparation:** steps done in order before the start, each one checked (switch the appliance on,
+  choose the program from the window).
+* **Started / finished:** optional checks. A start that does not take is tried again; a run that
+  lasts far too long is reported after Shabbat.
+* **Safety:** it needs your explicit approval (recorded), is capped to a few runs per Shabbat, only
+  logs in simulation mode, never starts when you are away or when the device is skipped this Shabbat,
+  and never stops a run that is in progress.
+* **Before Shabbat** the check tells you if the appliance is not ready or an entity does not answer,
+  while there is still time to fix it. The preview lists each run that may start.
+* A **vendor profile** can fill the form in for a known integration (currently Midea dishwashers
+  through `midea_ac_lan`); it is only a suggestion to review.
+
 This integration is **not a safety system.** If Home Assistant stops or loses its connection, nothing
 can be switched off. A hardware timer or heat guard is recommended. The integration does not decide
 halacha: the settings and the responsibility are yours.

@@ -5,6 +5,7 @@ import type { DeviceView, ZoneView } from "./api.ts";
 import { ShabbatBase } from "./base.ts";
 import { formatTime, minuteOfDay, rangesToPins } from "./dial-logic.ts";
 import { t } from "./i18n.ts";
+import { cycleStatus } from "./cycle-editor.ts";
 import { adapterOf, describeSettings } from "./device-fields.ts";
 import { deviceSchedule, zoneSchedule, type ScheduleItem } from "./schedule.ts";
 import { idOf, kindOf, moveKey, setHidden, visibleKeys } from "./order.ts";
@@ -430,7 +431,7 @@ export class ShabbatClockView extends ShabbatBase {
     };
     const locked = this.deviceLock(device);
     const subLabel = t("view.windows_count", { count: device.windows.length });
-    if (adapterOf(device.entity_id) === "onoff" && device.mode === "schedule") {
+    if (adapterOf(device.entity_id) === "onoff" && device.mode === "schedule" && !device.cycle) {
       const onWindows = device.windows
         .filter((w) => w.settings.on !== false)
         .map((w) => ({ from: w.from, to: w.to }));
@@ -477,6 +478,7 @@ export class ShabbatClockView extends ShabbatBase {
         ${this.editButton("device", device.id)}
       </h3>
       ${this.deviceClock(device)}
+      ${device.cycle ? cycleStatus(device.cycle_status) : nothing}
       ${device.skipped
         ? html`<div class="muted">
             ${device.skip_behavior_now === "off" ? t("view.skip_off_device") : t("view.skip_none")}
