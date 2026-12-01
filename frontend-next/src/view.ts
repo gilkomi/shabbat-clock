@@ -4,7 +4,7 @@ import { property, state } from "lit/decorators.js";
 import type { DeviceView, State, ZoneView } from "./api.ts";
 import { ShabbatBase } from "./base.ts";
 import { minuteOfDay, parseHHMM, rangesToPins } from "./dial-logic.ts";
-import { stripOrigin, stripPosition, stripSegments, stripTicks, type StripRange } from "./strip.ts";
+import { buildTimeline, dayParts, hourTicks, isMultiDay, percent, stripSegments, type StripRange } from "./strip.ts";
 import { t } from "./i18n.ts";
 import { cycleStatus } from "./cycle-editor.ts";
 import { adapterOf, describeSettings } from "./device-fields.ts";
@@ -16,6 +16,16 @@ import "./shabbat-dial.ts";
 import "./window-ring.ts";
 import { WINDOW_COLORS } from "./window-ring.ts";
 import { editUrl, isInteractive, navigate, type EditKind } from "./edit-link.ts";
+
+const DRAWING_KEY = "shabbat_clock_next_drawing";
+
+function loadDrawing(): "timeline" | "clock" {
+  try {
+    return localStorage.getItem(DRAWING_KEY) === "clock" ? "clock" : "timeline";
+  } catch {
+    return "timeline";
+  }
+}
 
 /**
  * The view page: every clock at once, no tabs and no selector. Read-only except for the
@@ -331,6 +341,34 @@ export class ShabbatClockView extends ShabbatBase {
         margin-inline-start: -1px;
         background: var(--primary-text-color);
       }
+      .l-sep {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 1px;
+        background: var(--card-background-color, #fff);
+      }
+      .l-tools {
+        display: flex;
+        justify-content: flex-end;
+      }
+      .l-tools .tog {
+        flex-direction: row;
+        align-items: center;
+        gap: 10px;
+      }
+      .l-days {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
+      .l-clock shabbatx-dial,
+      .l-clock shabbatx-window-ring {
+        max-width: 260px;
+        display: block;
+        margin: 0 auto;
+      }
       .l-ticks {
         position: relative;
         height: 1.1em;
@@ -341,6 +379,13 @@ export class ShabbatClockView extends ShabbatBase {
       }
       .l-ticks span {
         position: absolute;
+        white-space: nowrap;
+      }
+      /* the names of the days are centred under their part of the strip */
+      .l-ticks span.c {
+        width: 0;
+        display: flex;
+        justify-content: center;
       }
       :host button.l-toggle {
         align-self: flex-start;
@@ -578,6 +623,8 @@ export class ShabbatClockView extends ShabbatBase {
 
   // ================================================================ the cards
   @state() private expanded = new Set<string>();
+  /** Every clock as a timeline over the whole block, or as the round 24 hour clock. */
+  @state() private drawing: "timeline" | "clock" = loadDrawing();
 
   private toggleOpen(key: string): void {
     const next = new Set(this.expanded);
@@ -615,31 +662,56 @@ export class ShabbatClockView extends ShabbatBase {
     return this.sentence(this.deviceItems(device), nowMinute, false);
   }
 
-  /** The thin 24 hour strip: Shabbat as a band, the "on" ranges on it, a marker for now. */
-  private strip(ranges: StripRange[]) {
+  /** The block (Shabbat or holiday) the page is about: now, or the next one. */
+  private block() {
     const snap = this.snapshot!;
-    const cycle = snap.cycle;
-    const zone = this.zone;
-    const entry = cycle ? minuteOfDay(new Date(cycle.entry_at), zone) : null;
-    const origin = stripOrigin(entry);
-    const now = stripPosition(minuteOfDay(new Date(snap.now), zone), origin);
-    let band = "";
-    if (cycle && entry !== null) {
-      const lasts = (new Date(cycle.exit_at).getTime() - new Date(cycle.entry_at).getTime()) / 60000;
-      const from = stripPosition(entry, origin);
-      const width = Math.min(lasts / 14.4, 100 - from);
-      band = `inset-inline-start:${from}%;width:${width}%`;
-    }
+    const entry = snap.cycle?.entry_at ?? snap.next_entry;
+    const exit = snap.cycle?.exit_at ?? snap.next_exit;
+    if (!entry || !exit) return null;
+    const entryMs = new Date(entry).getTime();
+    const lasts = (new Date(exit).getTime() - entryMs) / 60000;
+    return { entryMs, lasts, line: buildTimeline(minuteOfDay(new Date(entry), this.zone), lasts) };
+  }
+
+  /** The weekday names under a block of several days. */
+  private dayLabels(origin: number, line: ReturnType<typeof buildTimeline>) {
+    const format = new Intl.DateTimeFormat(this.uiLanguage, { weekday: "short", timeZone: this.zone });
+    return dayParts(line)
+      .filter((part) => part.to - part.from >= 180) // a sliver of a day has no room for its name
+      .map((part) => ({
+        at: percent(line, (part.from + part.to) / 2),
+        label: format.format(new Date(origin + ((part.from + part.to) / 2) * 60000)),
+      }));
+  }
+
+  /**
+   * The thin timeline: the block as a band, the "on" ranges repeated on every day of it, a line
+   * at each midnight and a marker for now. A holiday of two days is simply a longer strip.
+   */
+  private strip(ranges: StripRange[]) {
+    const block = this.block();
+    const line = block?.line ?? buildTimeline(null, null);
+    const origin = block ? block.entryMs - line.entry * 60000 : 0;
+    const nowRel = block ? (new Date(this.snapshot!.now).getTime() - origin) / 60000 : -1;
+    const multi = isMultiDay(line);
+    const labels = !block ? [] : multi ? this.dayLabels(origin, line) : hourTicks(line);
     return html`<div class="l-strip" aria-hidden="true">
       <div class="l-track">
-        ${band ? html`<span class="l-band" style=${band}></span>` : nothing}
-        ${stripSegments(ranges, origin).map(
+        ${block
+          ? html`<span class="l-band" style="inset-inline-start:${percent(line, line.entry)}%;width:${percent(line, line.exit) - percent(line, line.entry)}%"></span>`
+          : nothing}
+        ${stripSegments(ranges, line).map(
           (seg) => html`<span class="l-seg" style="inset-inline-start:${seg.start}%;width:${seg.width}%${seg.color ? `;background:${seg.color}` : ""}"></span>`,
         )}
-        <span class="l-now" style="inset-inline-start:${now}%"></span>
+        ${block
+          ? dayParts(line).slice(1).map((part) => html`<span class="l-sep" style="inset-inline-start:${percent(line, part.from)}%"></span>`)
+          : nothing}
+        ${block && nowRel >= line.entry && nowRel <= line.exit
+          ? html`<span class="l-now" style="inset-inline-start:${percent(line, nowRel)}%"></span>`
+          : nothing}
       </div>
       <div class="l-ticks">
-        ${stripTicks(origin).map((tick) => html`<span style="inset-inline-start:${tick.at}%">${tick.label}</span>`)}
+        ${labels.map((tick) => html`<span class=${multi ? "c" : ""} style="inset-inline-start:${tick.at}%">${tick.label}</span>`)}
       </div>
     </div>`;
   }
@@ -664,9 +736,13 @@ export class ShabbatClockView extends ShabbatBase {
     ranges: StripRange[];
     switchDisabled: boolean;
     onSwitch: (active: boolean) => void;
+    /** The round clock of this card. */
+    visual: unknown;
+    /** The rest of the details. */
     body: unknown;
   }) {
     const open = this.expanded.has(options.key);
+    const clock = this.drawing === "clock";
     return html`<div class="l-card ${options.skipped ? "dim" : ""} ${open ? "open" : ""}">
       <div class="l-head">
         <span class="l-dot ${options.on ? "on" : ""}" aria-hidden="true"></span>
@@ -683,11 +759,11 @@ export class ShabbatClockView extends ShabbatBase {
           ${this.activeSwitch(options.skipped, options.switchDisabled, options.onSwitch)}
         </span>
       </div>
-      ${this.strip(options.ranges)}
+      ${clock ? html`<div class="l-clock">${options.visual}</div>` : this.strip(options.ranges)}
       <button class="l-toggle" aria-expanded=${open} @click=${() => this.toggleOpen(options.key)}>
         ${open ? t("ui.less") : t("ui.details")} <span aria-hidden="true">${open ? "▴" : "▾"}</span>
       </button>
-      ${open ? html`<div class="l-body">${options.body}</div>` : nothing}
+      ${open ? html`<div class="l-body">${clock ? nothing : options.visual}${options.body}</div>` : nothing}
     </div>`;
   }
 
@@ -708,8 +784,8 @@ export class ShabbatClockView extends ShabbatBase {
       ranges,
       switchDisabled: !this.can("member") || this.started(),
       onSwitch: (active) => this.skip("zone", zone.id, !active),
-      body: html`${this.zoneDial(zone)}
-        ${zone.skipped
+      visual: this.zoneDial(zone),
+      body: html`${zone.skipped
           ? html`<div class="muted">${zone.skip_behavior_now === "off" ? t("view.skip_off") : t("view.skip_none")}</div>`
           : nothing}
         ${this.scheduleList(this.zoneItems(zone, nowMinute), zone.mode === "always_on" ? t("view.always_on") : "")}
@@ -746,8 +822,8 @@ export class ShabbatClockView extends ShabbatBase {
       ranges,
       switchDisabled: !this.can("member") || this.started() || !device.enabled,
       onSwitch: (active) => this.skip("device", device.id, !active),
-      body: html`${this.deviceClock(device)}
-        ${device.cycle ? cycleStatus(device.cycle_status) : nothing}
+      visual: this.deviceClock(device),
+      body: html`${device.cycle ? cycleStatus(device.cycle_status) : nothing}
         ${device.skipped
           ? html`<div class="muted">${device.skip_behavior_now === "off" ? t("view.skip_off_device") : t("view.skip_none")}</div>`
           : nothing}
@@ -782,6 +858,7 @@ export class ShabbatClockView extends ShabbatBase {
             ${slot(t("view.havdalah"), exit, started ? countdown(snap.now, exit, this.uiLanguage) : "", true)}
           </div>`
         : nothing}
+      ${this.manyDays()}
       ${this.kiosk
         ? nothing
         : html`<div class="l-who">
@@ -797,6 +874,33 @@ export class ShabbatClockView extends ShabbatBase {
             ${phones ? html`<span class="muted">${phones}</span>` : nothing}
           </div>`}
     </section>`;
+  }
+
+  /** A holiday of two or three days in a row: say so, and that every day follows the same schedule. */
+  private manyDays() {
+    const block = this.block();
+    if (!block || !isMultiDay(block.line)) return nothing;
+    const days = Math.round(block.lasts / 1440);
+    return html`<div class="l-days"><span class="badge">${t("light.days", { count: days })}</span>
+      <span class="muted">${t("light.same_each_day")}</span></div>`;
+  }
+
+  /** Timeline or round clock, for all the cards at once. */
+  private drawingSwitch() {
+    return segToggle({
+      label: t("view.mode"),
+      value: this.drawing === "timeline",
+      onChange: (timeline) => {
+        this.drawing = timeline ? "timeline" : "clock";
+        try {
+          localStorage.setItem(DRAWING_KEY, this.drawing);
+        } catch {
+          /* private mode: the choice then lasts until the page is closed */
+        }
+      },
+      trueText: t("view.mode.timeline"),
+      falseText: t("view.mode.clock"),
+    });
   }
 
   private bar() {
@@ -825,6 +929,7 @@ export class ShabbatClockView extends ShabbatBase {
       ${this.kiosk ? nothing : this.bar()}
       ${snap.status.dry_run ? html`<div class="l-dry">${t("view.dry_run")}</div>` : nothing}
       ${this.hero()}
+      <div class="l-tools">${this.drawingSwitch()}</div>
       <div class="l-grid">
         ${this.clocks()}
         ${snap.order.length === 0 ? html`<div class="card muted">${t("view.no_zones")}</div>` : nothing}

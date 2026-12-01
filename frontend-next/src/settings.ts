@@ -60,28 +60,51 @@ export class ShabbatClockSettings extends ShabbatBase {
         border-inline-start: 4px solid var(--warning-color, #f4b400);
         background: color-mix(in srgb, var(--warning-color, #f4b400) 14%, transparent);
       }
-      .groups {
+      /* all nine tabs are always on screen, grouped under small captions: nothing changes when one is chosen */
+      nav.tabs {
         display: flex;
         flex-wrap: wrap;
-        gap: 10px 16px;
-        align-items: center;
+        gap: 12px 0;
+        border-bottom: 1px solid var(--sc-line);
       }
-      .groups .seg button {
-        padding: 6px 18px;
+      .grp {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        padding-inline: 14px;
       }
-      .subtabs {
+      .grp:first-child {
+        padding-inline-start: 0;
+      }
+      .grp + .grp {
+        border-inline-start: 1px solid var(--sc-line);
+      }
+      .cap {
+        font-size: 0.72em;
+        letter-spacing: 0.04em;
+        color: var(--secondary-text-color);
+        padding-inline: 10px;
+      }
+      .items {
         display: flex;
         flex-wrap: wrap;
-        gap: 4px;
       }
-      :host .subtabs button {
+      :host .items button {
         border: 0;
+        border-bottom: 3px solid transparent;
+        border-radius: 8px 8px 0 0;
+        background: transparent;
+        padding: 8px 10px;
         color: var(--secondary-text-color);
       }
-      :host .subtabs button.active {
-        background: var(--sc-soft);
+      :host .items button:hover {
         color: var(--primary-text-color);
+        background: var(--sc-soft);
+      }
+      :host .items button.active {
+        color: var(--sc-accent);
         font-weight: 600;
+        border-bottom-color: var(--sc-accent);
       }
     `,
   ];
@@ -114,7 +137,6 @@ export class ShabbatClockSettings extends ShabbatBase {
     if (!this.ready) return nothing;
     if (!this.snapshot) return this.error ? html`<div class="error">${this.error}</div>` : nothing;
     if (!this.can("admin")) return html`<div class="page">${this.noAccess()}</div>`;
-    const group = GROUPS.find((g) => g.tabs.includes(this.tab)) ?? GROUPS[0];
     const labels = {
       home: t("settings.group.home"),
       shabbat: t("settings.group.shabbat"),
@@ -130,21 +152,19 @@ export class ShabbatClockSettings extends ShabbatBase {
         </details>
       </div>
       ${this.snapshot.status.dry_run ? html`<div class="dry">${t("view.dry_run")}</div>` : nothing}
-      <div class="groups">
-        <span class="seg" role="tablist">
-          ${GROUPS.map(
-            (g) => html`<button role="tab" aria-selected=${g.id === group.id}
-              class=${g.id === group.id ? "chosen" : ""}
-              @click=${() => (this.tab = g.tabs[0])}>${labels[g.id]}</button>`,
-          )}
-        </span>
-        <span class="subtabs" role="tablist">
-          ${group.tabs.map(
-            (tab) => html`<button role="tab" aria-selected=${this.tab === tab}
-              class=${this.tab === tab ? "active" : ""} @click=${() => (this.tab = tab)}>${t(`tab.${tab}`)}</button>`,
-          )}
-        </span>
-      </div>
+      <nav class="tabs" role="tablist">
+        ${GROUPS.map(
+          (g) => html`<div class="grp">
+            <div class="cap">${labels[g.id]}</div>
+            <div class="items">
+              ${g.tabs.map(
+                (tab) => html`<button role="tab" aria-selected=${this.tab === tab}
+                  class=${this.tab === tab ? "active" : ""} @click=${() => (this.tab = tab)}>${t(`tab.${tab}`)}</button>`,
+              )}
+            </div>
+          </div>`,
+        )}
+      </nav>
       ${this.body()}
     </div>`;
   }

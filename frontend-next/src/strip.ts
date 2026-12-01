@@ -1,14 +1,21 @@
-// The thin 24 hour strip of the light design (pure, so it is tested without a browser).
-// The strip starts at a chosen minute of the day (the start of Shabbat) and runs for 24 hours,
-// so "Friday evening, then Saturday" reads from one end to the other.
+// The timeline of the new look (pure, so it is tested without a browser).
+//
+// A clock is a pattern of one day (a minute of the day is on or off) and the integration applies
+// the same pattern on every day of the block. A plain Shabbat has one night and one day; a
+// holiday can have two or three days in a row. The timeline therefore spans the whole block,
+// from the full hour before candle lighting to the full hour after the exit, and repeats the
+// daily pattern on each day of it.
 
 import { MINUTES_PER_DAY, parseHHMM } from "./dial-logic.ts";
 
-export interface StripSegment {
-  /** Start and width as a percentage of the whole strip. */
-  start: number;
-  width: number;
-  color?: string;
+export interface Timeline {
+  /** Local minute of the day at the left (start) edge of the strip: a full hour. */
+  origin: number;
+  /** Minutes from the edge to the candle lighting (0 to 59) and to the exit. */
+  entry: number;
+  exit: number;
+  /** The whole strip in minutes: whole hours, never less than a day. */
+  total: number;
 }
 
 export interface StripRange {
@@ -17,39 +24,81 @@ export interface StripRange {
   color?: string;
 }
 
+export interface StripSegment {
+  /** Start and width as a percentage of the whole strip. */
+  start: number;
+  width: number;
+  color?: string;
+}
+
 const mod = (value: number): number => ((value % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
 
-/** Where a minute of the day falls on the strip, 0 to 100. */
-export function stripPosition(minute: number, origin: number): number {
-  return (mod(minute - origin) / MINUTES_PER_DAY) * 100;
+/** The strip for a block that starts at a local minute of the day and lasts `duration` minutes. */
+export function buildTimeline(entryMinuteOfDay: number | null, duration: number | null): Timeline {
+  const minute = entryMinuteOfDay === null ? 0 : mod(entryMinuteOfDay);
+  const origin = Math.floor(minute / 60) * 60;
+  const entry = minute - origin;
+  const lasts = duration === null || duration <= 0 ? MINUTES_PER_DAY - entry : duration;
+  const exit = entry + lasts;
+  return { origin, entry, exit, total: Math.max(MINUTES_PER_DAY, Math.ceil(exit / 60) * 60) };
 }
 
-/** The first full hour at or before a minute: the strip then starts on a clean hour. */
-export function stripOrigin(minute: number | null): number {
-  return minute === null ? 0 : Math.floor(mod(minute) / 60) * 60;
+/** Whole days the block touches (a holiday of two days is a block of three halves, so count calendar days). */
+export function dayParts(line: Timeline): { from: number; to: number }[] {
+  const cuts = [0];
+  for (let at = MINUTES_PER_DAY - line.origin; at < line.total; at += MINUTES_PER_DAY) cuts.push(at);
+  cuts.push(line.total);
+  return cuts.slice(0, -1).map((from, i) => ({ from, to: cuts[i + 1] }));
 }
 
-/** The ranges as segments of the strip. A range that crosses the strip's end is cut in two. */
-export function stripSegments(ranges: StripRange[], origin: number): StripSegment[] {
-  const result: StripSegment[] = [];
+/** A point of the strip (minutes from its start edge) as 0 to 100. */
+export function percent(line: Timeline, minutes: number): number {
+  return Math.min(100, Math.max(0, (minutes / line.total) * 100));
+}
+
+/** The on ranges of the daily pattern, repeated on every day of the block and cut to the block. */
+export function stripSegments(ranges: StripRange[], line: Timeline): StripSegment[] {
+  const found: { s: number; e: number; color?: string }[] = [];
   for (const range of ranges) {
     const from = parseHHMM(range.from);
     const to = parseHHMM(range.to);
     const length = from === 0 && to === MINUTES_PER_DAY ? MINUTES_PER_DAY : mod(to - from);
     if (length === 0) continue;
-    const start = mod(from - origin);
-    const first = Math.min(length, MINUTES_PER_DAY - start);
-    const percent = (minutes: number): number => (minutes / MINUTES_PER_DAY) * 100;
-    result.push({ start: percent(start), width: percent(first), color: range.color });
-    if (length > first) result.push({ start: 0, width: percent(length - first), color: range.color });
+    for (let day = -1; day <= Math.ceil(line.total / MINUTES_PER_DAY) + 1; day++) {
+      const start = from - line.origin + MINUTES_PER_DAY * day;
+      const s = Math.max(start, line.entry);
+      const e = Math.min(start + length, line.exit);
+      if (e > s) found.push({ s, e, color: range.color });
+    }
   }
-  return result;
+  found.sort((a, b) => a.s - b.s);
+  // ranges that touch (a whole-day range on consecutive days) are one bar, not a row of slivers
+  const merged: typeof found = [];
+  for (const piece of found) {
+    const last = merged.at(-1);
+    if (last && last.color === piece.color && piece.s <= last.e) last.e = Math.max(last.e, piece.e);
+    else merged.push({ ...piece });
+  }
+  return merged.map((p) => ({
+    start: percent(line, p.s),
+    width: percent(line, p.e) - percent(line, p.s),
+    color: p.color,
+  }));
 }
 
-/** The hours written under the strip: the start, then every six hours. */
-export function stripTicks(origin: number): { at: number; label: string }[] {
-  return [0, 6, 12, 18].map((hours) => ({
-    at: (hours / 24) * 100,
-    label: String(Math.floor(mod(origin + hours * 60) / 60)).padStart(2, "0"),
-  }));
+/** The hour labels under a one night block: every six hours from the start. */
+export function hourTicks(line: Timeline): { at: number; label: string }[] {
+  const ticks: { at: number; label: string }[] = [];
+  for (let minutes = 0; minutes < line.total; minutes += 360) {
+    ticks.push({
+      at: percent(line, minutes),
+      label: String(Math.floor(mod(line.origin + minutes) / 60)).padStart(2, "0"),
+    });
+  }
+  return ticks;
+}
+
+/** A block with more than one night and day (a holiday): the strip is labelled by day instead. */
+export function isMultiDay(line: Timeline): boolean {
+  return line.exit - line.entry > 30 * 60;
 }

@@ -1,44 +1,74 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { stripOrigin, stripPosition, stripSegments, stripTicks } from "../src/strip.ts";
+import { buildTimeline, dayParts, hourTicks, isMultiDay, percent, stripSegments } from "../src/strip.ts";
 
 const near = (actual: number, expected: number): void =>
   assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} is not ${expected}`);
+const H = 60;
 
-test("the strip starts on the full hour before the start of Shabbat", () => {
-  assert.equal(stripOrigin(16 * 60 + 35), 16 * 60);
-  assert.equal(stripOrigin(null), 0);
+// Friday 16:35 to Saturday 17:29: 24 hours 54 minutes
+const shabbat = buildTimeline(16 * H + 35, 24 * H + 54);
+// Rosh Hashana: Wednesday 18:10 to Friday 19:05, two days
+const holiday = buildTimeline(18 * H + 10, 48 * H + 55);
+
+test("the strip starts on the full hour before candle lighting and ends on a full hour after the exit", () => {
+  assert.equal(shabbat.origin, 16 * H);
+  assert.equal(shabbat.entry, 35);
+  assert.equal(shabbat.total, 26 * H);
+  assert.equal(holiday.origin, 18 * H);
+  assert.equal(holiday.total, 50 * H);
 });
 
-test("a range inside the strip is one segment", () => {
-  const segs = stripSegments([{ from: "18:00", to: "21:00" }], 16 * 60);
+test("a block never draws shorter than a day, and a missing time still gives a day", () => {
+  assert.equal(buildTimeline(16 * H, 5 * H).total, 24 * H);
+  assert.equal(buildTimeline(null, null).origin, 0);
+});
+
+test("a night range is one bar inside the block", () => {
+  const segs = stripSegments([{ from: "17:00", to: "01:00" }], shabbat);
+  assert.equal(segs.length, 2); // Friday night 17:00-01:00, and again Saturday 17:00 up to the exit
+  near(segs[0].start, ((1 * H) / shabbat.total) * 100);
+  near(segs[0].width, ((8 * H) / shabbat.total) * 100);
+});
+
+test("nothing is drawn before candle lighting or after the exit", () => {
+  const segs = stripSegments([{ from: "00:00", to: "24:00" }], shabbat);
   assert.equal(segs.length, 1);
-  near(segs[0].start, (2 / 24) * 100);
-  near(segs[0].width, (3 / 24) * 100);
+  near(segs[0].start, (35 / shabbat.total) * 100);
+  near(segs[0].start + segs[0].width, ((24 * H + 54 + 35) / shabbat.total) * 100);
 });
 
-test("a range across midnight stays one segment while the strip runs past midnight", () => {
-  const segs = stripSegments([{ from: "17:00", to: "01:00" }], 16 * 60);
-  assert.equal(segs.length, 1);
-  near(segs[0].width, (8 / 24) * 100);
+test("a holiday of two days repeats the daily pattern on each day", () => {
+  const segs = stripSegments([{ from: "19:00", to: "23:00" }], holiday);
+  assert.equal(segs.length, 3); // Wednesday, Thursday and Friday evening
+  near(segs[1].start - segs[0].start, ((24 * H) / holiday.total) * 100);
+  near(segs[2].start - segs[1].start, ((24 * H) / holiday.total) * 100);
 });
 
-test("a range that crosses the end of the strip is cut in two", () => {
-  const segs = stripSegments([{ from: "15:00", to: "17:00" }], 16 * 60);
-  assert.equal(segs.length, 2);
-  near(segs[0].start, (23 / 24) * 100);
-  near(segs[1].start, 0);
-  near(segs[0].width + segs[1].width, (2 / 24) * 100);
+test("a range across midnight is not cut at midnight", () => {
+  const segs = stripSegments([{ from: "22:00", to: "02:00" }], holiday);
+  near(segs[0].width, ((4 * H) / holiday.total) * 100);
 });
 
-test("the whole day fills the strip, an empty range draws nothing", () => {
-  const all = stripSegments([{ from: "00:00", to: "24:00" }], 16 * 60);
-  near(all.reduce((sum, s) => sum + s.width, 0), 100);
-  assert.deepEqual(stripSegments([{ from: "10:00", to: "10:00" }], 0), []);
+test("an empty range draws nothing", () => {
+  assert.deepEqual(stripSegments([{ from: "10:00", to: "10:00" }], shabbat), []);
 });
 
-test("positions wrap and the ticks are every six hours", () => {
-  near(stripPosition(16 * 60, 16 * 60), 0);
-  near(stripPosition(4 * 60, 16 * 60), 50);
-  assert.deepEqual(stripTicks(16 * 60).map((t) => t.label), ["16", "22", "04", "10"]);
+test("the calendar days of a block", () => {
+  // Friday 16:00 to Saturday 18:00: Friday night, then Saturday
+  assert.deepEqual(dayParts(shabbat), [{ from: 0, to: 8 * H }, { from: 8 * H, to: 26 * H }]);
+  // Wednesday 18:00 for 50 hours: Wed, Thu, Fri, and Friday's first hours
+  assert.equal(dayParts(holiday).length, 3);
+  assert.equal(dayParts(holiday)[0].to, 6 * H);
+});
+
+test("a plain Shabbat is one block, a holiday of two days is more", () => {
+  assert.equal(isMultiDay(shabbat), false);
+  assert.equal(isMultiDay(holiday), true);
+});
+
+test("positions stay inside the strip and the hour labels are every six hours", () => {
+  assert.equal(percent(shabbat, -10), 0);
+  assert.equal(percent(shabbat, 99999), 100);
+  assert.deepEqual(hourTicks(shabbat).map((t) => t.label), ["16", "22", "04", "10", "16"]);
 });

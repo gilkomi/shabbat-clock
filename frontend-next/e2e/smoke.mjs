@@ -12,10 +12,11 @@ const shots = fileURLToPath(new URL("./shots/", import.meta.url));
 mkdirSync(shots, { recursive: true });
 
 const MIME = { ".js": "text/javascript", ".json": "application/json", ".html": "text/html" };
-const page = (lang, role, ui = null, hidden = [], holiday = null) => `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0;background:#fafafa;--primary-color:#03a9f4">
+const page = (lang, role, ui = null, hidden = [], holiday = null, days = 0) => `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0;background:#fafafa;--primary-color:#03a9f4">
 <script>
 window.calls = [];
 const snapshot = ${JSON.stringify({ ...snapshot(), role, ui_language: ui, hidden, ...(holiday ? { calendar: { holiday, parasha: "חיי שרה" } } : {}) })};
+if (${days}) snapshot.cycle.exit_at = new Date(Date.parse(snapshot.cycle.entry_at) + (${days} * 24 * 60 + 54) * 60000).toISOString();
 const hass = {
   language: "${lang}", config: { time_zone: "Asia/Jerusalem" },
   states: { "light.kitchen": { state: "on", attributes: { friendly_name: "Kitchen" } },
@@ -97,7 +98,7 @@ const server = createServer((req, res) => {
   }
   if (url.pathname === "/xa") return res.writeHead(200, { "content-type": "text/html" }).end(page("en-XA", url.searchParams.get("role") ?? "admin"));
   if (url.pathname === "/favicon.ico") return res.writeHead(204).end();
-  if (url.pathname === "/he") return res.writeHead(200, { "content-type": "text/html" }).end(page("he", url.searchParams.get("role") ?? "admin", null, (url.searchParams.get("hide") ?? "").split(",").filter(Boolean), url.searchParams.get("holiday")));
+  if (url.pathname === "/he") return res.writeHead(200, { "content-type": "text/html" }).end(page("he", url.searchParams.get("role") ?? "admin", null, (url.searchParams.get("hide") ?? "").split(",").filter(Boolean), url.searchParams.get("holiday"), Number(url.searchParams.get("days") ?? 0)));
   if (url.pathname === "/en") return res.writeHead(200, { "content-type": "text/html" }).end(page("en", url.searchParams.get("role") ?? "admin", url.searchParams.get("ui")));
   const file = normalize(join(root, url.pathname));
   if (!file.startsWith(normalize(root)) || !existsSync(file)) return res.writeHead(404).end();
@@ -135,13 +136,10 @@ const expandAll = async (page) => {
   await page.evaluate(() => document.querySelector("shabbatx-clock-view-panel").shadowRoot.querySelectorAll(".l-toggle").forEach((b) => b.click()));
   await page.waitForTimeout(200);
 };
-// the new settings page has three groups of three tabs
-const TAB_AT = { zones: [0, 0], devices: [0, 1], phones: [0, 2], away: [1, 0], checklist: [1, 1], display: [1, 2], users: [2, 0], general: [2, 1], diagnostics: [2, 2] };
+// the new settings page: nine tabs always on screen, in three groups of three (flat order below)
+const TAB_AT = { zones: 0, devices: 1, phones: 2, away: 3, checklist: 4, display: 5, users: 6, general: 7, diagnostics: 8 };
 const goTab = async (page, name) => {
-  const [group, sub] = TAB_AT[name];
-  await page.evaluate((g) => document.querySelector("shabbatx-clock-settings-panel").shadowRoot.querySelectorAll(".groups .seg button")[g].click(), group);
-  await page.waitForTimeout(80);
-  await page.evaluate((n) => document.querySelector("shabbatx-clock-settings-panel").shadowRoot.querySelectorAll(".subtabs button")[n].click(), sub);
+  await page.evaluate((n) => document.querySelector("shabbatx-clock-settings-panel").shadowRoot.querySelectorAll("nav.tabs .items button")[n].click(), TAB_AT[name]);
   await page.waitForTimeout(250);
 };
 
@@ -264,6 +262,44 @@ const holiday = await tab.evaluate(() => document.querySelector("shabbatx-clock-
 check(holiday.includes("סוכות") && !holiday.includes("חיי שרה"), "on a holiday the card names the holiday");
 await tab.context().close();
 
+// ---- a plain Shabbat is one block; a holiday of two days is a longer timeline with the same schedule on each day
+tab = await open("he", "shabbatx-clock-view-panel");
+check(await tab.evaluate(() => {
+  const root = document.querySelector("shabbatx-clock-view-panel").shadowRoot;
+  return root.querySelectorAll(".l-card")[0].querySelectorAll(".l-sep").length === 1 && !root.querySelector(".l-days");
+}), "a plain Shabbat: one midnight on the strip and no multi-day note");
+await tab.context().close();
+tab = await open("he", "shabbatx-clock-view-panel", undefined, {}, "?holiday=ראש השנה&days=2");
+const holidayReport = await tab.evaluate(() => {
+  const root = document.querySelector("shabbatx-clock-view-panel").shadowRoot;
+  const first = root.querySelectorAll(".l-card")[0];
+  return {
+    days: root.querySelector(".l-days")?.innerText.replace(/\s+/g, " ") ?? "",
+    midnights: first.querySelectorAll(".l-sep").length,
+    bars: first.querySelectorAll(".l-seg").length,
+    labels: [...first.querySelectorAll(".l-ticks span")].map((e) => e.textContent.trim()),
+  };
+});
+check(holidayReport.days.includes("2") && holidayReport.midnights >= 2 && holidayReport.bars >= 3 && holidayReport.labels.length >= 2, "a holiday of two days: the strip covers all of it, repeats the schedule on each day and names the days: " + JSON.stringify(holidayReport));
+await tab.screenshot({ path: `${shots}view-holiday-he.png` });
+await tab.context().close();
+
+// ---- the clocks can be shown as round clocks instead of the timeline, and it is remembered
+tab = await open("he", "shabbatx-clock-view-panel");
+await tab.evaluate(() => [...document.querySelector("shabbatx-clock-view-panel").shadowRoot.querySelectorAll(".l-tools .seg button")][1].click());
+await tab.waitForTimeout(250);
+check(await tab.evaluate(() => {
+  const root = document.querySelector("shabbatx-clock-view-panel").shadowRoot;
+  return root.querySelectorAll(".l-strip").length === 0 && root.querySelectorAll("shabbatx-dial").length === 4 && root.querySelectorAll("shabbatx-window-ring").length === 1;
+}), "the Clock view shows the round clock on every card, without opening it");
+await tab.screenshot({ path: `${shots}view-clock-he.png`, fullPage: true });
+await tab.reload();
+await tab.waitForFunction(() => customElements.get("shabbatx-clock-view-panel"));
+await tab.evaluate((name) => { const el = document.createElement(name); el.hass = window.hass; document.body.append(el); }, "shabbatx-clock-view-panel");
+await tab.waitForTimeout(500);
+check(await tab.evaluate(() => document.querySelector("shabbatx-clock-view-panel").shadowRoot.querySelectorAll("shabbatx-dial").length) === 4, "and the choice is remembered");
+await tab.context().close();
+
 // ---- arranging the clocks right on the page
 tab = await open("he", "shabbatx-clock-view-panel");
 const keys = () => tab.evaluate(() => [...document.querySelector("shabbatx-clock-view-panel").shadowRoot.querySelectorAll(".slot")].map((s) => s.dataset.key));
@@ -357,7 +393,14 @@ const after = await tab.evaluate(() => document.querySelector("shabbatx-clock-se
 check(after - before >= 22 && after - before <= 26, `dragging across a quarter of the dial presses about 24 pins (${before} -> ${after})`);
 await tab.screenshot({ path: `${shots}settings-zones-edit-he.png` });
 
-check(await tab.evaluate(() => document.querySelector("shabbatx-clock-settings-panel").shadowRoot.querySelectorAll(".groups .seg button").length) === 3, "the nine tabs sit in three groups");
+check(await tab.evaluate(() => {
+  const root = document.querySelector("shabbatx-clock-settings-panel").shadowRoot;
+  return root.querySelectorAll("nav.tabs .grp").length === 3 && root.querySelectorAll("nav.tabs .items button").length === 9;
+}), "the nine tabs are always on screen, in three groups under small captions");
+const navBefore = await tab.evaluate(() => document.querySelector("shabbatx-clock-settings-panel").shadowRoot.querySelector("nav.tabs").innerText);
+await goTab(tab, "general");
+check(await tab.evaluate(() => document.querySelector("shabbatx-clock-settings-panel").shadowRoot.querySelector("nav.tabs").innerText) === navBefore, "choosing a tab does not change the menu");
+await goTab(tab, "zones");
 for (const name of ["display", "phones", "devices", "away", "checklist", "users", "general", "diagnostics"]) {
   await goTab(tab, name);
   if (name === "devices") {

@@ -16,11 +16,18 @@ View page
   "active this Shabbat", and a thin 24 hour strip that starts at the start of Shabbat. The strip shows the Shabbat
   band, the "on" ranges and a marker for now.
 - The dial, the list of time ranges and the rooms open with "Details". Nothing is repeated.
+- A switch above the cards, **Timeline | Clock**, shows every card either as the thin timeline or as the round 24 hour
+  clock (opened without a click). The choice is remembered in the browser.
+- The timeline spans the whole block, not a fixed day: a holiday of two or three days in a row is a longer strip
+  with a line at each midnight and the weekday names under it. A clock is one daily pattern that the integration
+  applies on every day of the block, so the strip repeats it on each day, and the hero says "2 days in a row, the
+  same schedule repeats on every day". Before Shabbat starts the strip already shows the next block.
 - Language and rarely used things moved into the "⋯" menu. The simulation warning is a slim bar.
 
 Settings page
-- Nine tabs became three groups of three: My home (clocks and zones, devices, phones), Shabbat (not home, checklist,
-  clock display) and Advanced (users, general, diagnostics).
+- The nine tabs are always on screen in one row, under three small captions: My home (clocks and zones, devices,
+  phones), Shabbat (not home, checklist, clock display) and Advanced (users, general, diagnostics). Choosing a tab
+  changes nothing in the menu.
 - A device (and a zone) shows only the name, the state and the time windows. The five behaviours (start of Shabbat,
   end, not home, skipped, outside the windows), the actions before and after, the guards and the safety class are
   under "Advanced behavior", folded. It opens by itself when the safety class is heating, water or access.
