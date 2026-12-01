@@ -180,8 +180,8 @@ person who signed in to the Companion App on it. English and Hebrew are included
   page its title.)
 * The Home Assistant Companion App on the phones that should be asked and notified (optional).
 
-**With HACS (custom repository):** HACS, three dots, *Custom repositories*, add this repository as
-category *Integration*, install **Shabbat Clock**, restart Home Assistant. **By hand:** copy
+**With HACS (custom repository):** HACS, three dots, *Custom repositories*, add
+`https://github.com/gilkomi/shabbat-clock` as category *Integration*, install **Shabbat Clock**, restart Home Assistant. **By hand:** copy
 `custom_components/shabbat_clock` into `<config>/custom_components/` and restart. Then: Settings,
 Devices & services, Add integration, **Shabbat Clock**.
 

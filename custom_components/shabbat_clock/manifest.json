@@ -1,9 +1,6 @@
 {
   "domain": "shabbat_clock",
   "name": "Shabbat Clock",
-  "codeowners": [],
-  "config_flow": true,
-  "dependencies": ["jewish_calendar"],
   "after_dependencies": [
     "mobile_app",
     "notify",
@@ -13,10 +10,13 @@
     "frontend",
     "panel_custom"
   ],
-  "documentation": "https://github.com/OWNER/shabbat-clock",
+  "codeowners": ["@gilkomi"],
+  "config_flow": true,
+  "dependencies": ["jewish_calendar"],
+  "documentation": "https://github.com/gilkomi/shabbat-clock",
   "integration_type": "service",
   "iot_class": "calculated",
-  "issue_tracker": "https://github.com/OWNER/shabbat-clock/issues",
+  "issue_tracker": "https://github.com/gilkomi/shabbat-clock/issues",
   "requirements": [],
   "single_config_entry": true,
   "version": "0.7.1"

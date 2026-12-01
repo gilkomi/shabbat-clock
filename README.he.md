@@ -123,7 +123,7 @@
 * האינטגרציה **Jewish Calendar** מוגדרת, עם הישויות *Upcoming candle lighting*, *Upcoming Havdalah* ו-*Issur Melacha in effect* מופעלות. (חיישני החג והפרשה, אם מופעלים, נותנים את הכותרת של הדף.)
 * אפליקציית Home Assistant בטלפונים שצריכים לקבל שאלות והתראות (לא חובה).
 
-**דרך HACS (מאגר מותאם):** HACS, שלוש נקודות, *Custom repositories*, מוסיפים את המאגר בקטגוריה *Integration*, מתקינים **Shabbat Clock** ומפעילים מחדש. **ידנית:** מעתיקים את `custom_components/shabbat_clock` אל `<config>/custom_components/` ומפעילים מחדש. אחר כך: הגדרות, מכשירים ושירותים, הוספת אינטגרציה, **Shabbat Clock**.
+**דרך HACS (מאגר מותאם):** HACS, שלוש נקודות, *Custom repositories*, מוסיפים את `https://github.com/gilkomi/shabbat-clock` בקטגוריה *Integration*, מתקינים **Shabbat Clock** ומפעילים מחדש. **ידנית:** מעתיקים את `custom_components/shabbat_clock` אל `<config>/custom_components/` ומפעילים מחדש. אחר כך: הגדרות, מכשירים ושירותים, הוספת אינטגרציה, **Shabbat Clock**.
 
 ## שירותים ואירועים
 

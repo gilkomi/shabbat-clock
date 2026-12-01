@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- clock ring -->
+  <circle cx="128" cy="128" r="118" fill="#ffffff" stroke="#3949ab" stroke-width="12"/>
+  <g stroke="#3949ab" stroke-width="7" stroke-linecap="round">
+    <line x1="128" y1="22" x2="128" y2="40"/>
+    <line x1="234" y1="128" x2="216" y2="128"/>
+    <line x1="128" y1="234" x2="128" y2="216"/>
+    <line x1="22" y1="128" x2="40" y2="128"/>
+  </g>
+  <g stroke="#9fa8da" stroke-width="5" stroke-linecap="round">
+    <line x1="181" y1="36" x2="172" y2="51"/>
+    <line x1="220" y1="75" x2="205" y2="84"/>
+    <line x1="220" y1="181" x2="205" y2="172"/>
+    <line x1="181" y1="220" x2="172" y2="205"/>
+    <line x1="75" y1="220" x2="84" y2="205"/>
+    <line x1="36" y1="181" x2="51" y2="172"/>
+    <line x1="36" y1="75" x2="51" y2="84"/>
+    <line x1="75" y1="36" x2="84" y2="51"/>
+  </g>
+  <!-- candle -->
+  <rect x="112" y="118" width="32" height="76" rx="5" fill="#fff3e0" stroke="#ef6c00" stroke-width="5"/>
+  <line x1="128" y1="118" x2="128" y2="106" stroke="#5d4037" stroke-width="4" stroke-linecap="round"/>
+  <!-- flame -->
+  <path d="M128 60 C146 82 150 98 128 106 C106 98 110 82 128 60 Z" fill="#ffb300" stroke="#ef6c00" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M128 82 C136 92 137 98 128 102 C119 98 120 92 128 82 Z" fill="#fff8e1"/>
+</svg>
