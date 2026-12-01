@@ -1,0 +1,72 @@
+{
+  "plan": {
+    "home": "Home",
+    "away": "Away",
+    "unknown": "Not decided"
+  },
+  "question": {
+    "title": "Shabbat is coming",
+    "message": "Are we home for Shabbat? It starts at {entry} and ends at {exit}.",
+    "reminder": "Reminder: are we home for Shabbat? It starts at {entry}.",
+    "home": "Yes, home",
+    "away": "No, away"
+  },
+  "answer": {
+    "title": "Shabbat",
+    "update": "{name} answered: {plan}. To change it, open the Shabbat Clock page.",
+    "already": "{name} already answered: {plan}.",
+    "stale": "This question is no longer relevant."
+  },
+  "decision": {
+    "title": "Shabbat",
+    "auto": "Decided automatically: {plan}. Correct it if that is wrong.",
+    "to_home": "Home",
+    "to_away": "Away"
+  },
+  "consistency": {
+    "title": "Shabbat",
+    "message": "You marked away, but {name} is home. Switch to home?",
+    "switched": "Switched to home because {name} is home.",
+    "switch": "Yes, home",
+    "keep": "Keep away"
+  },
+  "checklist": {
+    "title": "Shabbat prep",
+    "message": "Remaining: {count}\n{items}",
+    "done": "All set ✔"
+  },
+  "default_checklist": [
+    "Check that the oven and stove are off",
+    "Set the lights and timers",
+    "Take out the trash",
+    "Close the windows and doors",
+    "Charge the phones"
+  ],
+  "summary": {
+    "title": "Shabbat ended",
+    "ok": "{count} actions were carried out.",
+    "failed": "{count} actions were carried out; these could not be completed: {items}",
+    "dry_run": "Simulation mode: nothing was operated."
+  },
+  "preflight": {
+    "title": "Shabbat check",
+    "message": "To check before Shabbat:\n{items}",
+    "codes": {
+      "lights_unavailable": "Lights not responding ({detail})",
+      "phone_unreachable": "Cannot see the phone of {detail}",
+      "phone_no_notify": "Cannot send notifications to {detail}",
+      "calendar_unknown": "The Shabbat times are not known",
+      "dry_run_on": "Simulation mode is on: nothing will be operated",
+      "automation_missing": "An automation to pause was not found ({detail})",
+      "room_missing": "A room in a zone no longer exists ({detail})",
+      "issues_open": "Open repair issues ({detail})",
+      "nothing_configured": "No zones are set up yet"
+    }
+  },
+  "device": {
+    "title": "Shabbat device",
+    "lead_failed": "{name} did not switch to its Sabbath mode ({detail}). There is still time to fix it.",
+    "exit_failed": "{name} could not be restored after Shabbat ({detail}). Please check it.",
+    "safety_failed": "{name} could not be switched off. Please check it now."
+  }
+}

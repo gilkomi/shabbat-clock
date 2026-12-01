@@ -1,0 +1,153 @@
+set_plan:
+  fields:
+    plan:
+      required: true
+      example: home
+      selector:
+        select:
+          translation_key: plan
+          options:
+            - home
+            - away
+            - unknown
+
+send_question_now:
+
+send_checklist_now:
+
+reset_checklist:
+
+skip_circuit:
+  fields:
+    zone:
+      required: true
+      example: main_house
+      selector:
+        text:
+    skipped:
+      default: true
+      selector:
+        boolean:
+    behavior:
+      selector:
+        select:
+          options:
+            - "off"
+            - none
+
+run_preflight:
+
+skip_device:
+  fields:
+    device:
+      required: true
+      selector:
+        text:
+    skipped:
+      default: true
+      selector:
+        boolean:
+    behavior:
+      selector:
+        select:
+          options: ["off", "none"]
+
+simulate:
+
+run_zone:
+  fields:
+    zone:
+      required: true
+      selector:
+        text:
+
+run_device:
+  fields:
+    device:
+      required: true
+      selector:
+        text:
+
+discover_devices:
+
+suggest_native_actions:
+  fields:
+    entity:
+      required: true
+      selector:
+        text:
+
+save_zone:
+  fields:
+    id:
+      selector:
+        text:
+    fields:
+      required: true
+      selector:
+        object:
+    rooms:
+      selector:
+        object:
+
+delete_zone:
+  fields:
+    id:
+      required: true
+      selector:
+        text:
+
+set_light_zone:
+  fields:
+    light:
+      required: true
+      selector:
+        entity:
+          domain: light
+    zone:
+      required: true
+      selector:
+        text:
+
+save_device:
+  fields:
+    id:
+      selector:
+        text:
+    fields:
+      required: true
+      selector:
+        object:
+
+delete_device:
+  fields:
+    id:
+      required: true
+      selector:
+        text:
+
+list_config:
+
+start_test_cycle:
+  fields:
+    entry_in_minutes:
+      default: 2
+      selector:
+        number:
+          min: 1
+          max: 60
+    duration_minutes:
+      default: 40
+      selector:
+        number:
+          min: 5
+          max: 120
+    live_entities:
+      selector:
+        entity:
+          multiple: true
+    inject_faults:
+      selector:
+        object:
+
+stop_test_cycle:

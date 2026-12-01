@@ -1,0 +1,299 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "שעון שבת",
+        "description": "בחר מתי לשאול אם אתם בבית ומתי לשלוח את רשימת המטלות. אפשר לשנות בהמשך בדף ההגדרות.",
+        "data": {
+          "ask_hours_before": "שעות לפני שבת לשאלה אם אתם בבית",
+          "checklist_minutes_before": "דקות לפני שבת לשליחת רשימת המטלות"
+        }
+      },
+      "phones": {
+        "title": "טלפונים",
+        "description": "נמצאו {count} מכשירי Companion App. בחר את הטלפונים שמקבלים שאלות ונספרים בנוכחות.",
+        "data": {
+          "phones": "טלפונים",
+          "customize": "התאמת פרטים לכל טלפון"
+        }
+      },
+      "phone_details": {
+        "title": "{name}",
+        "description": "בדוק את הפרטים שזוהו לטלפון הזה.",
+        "data": {
+          "notify": "שירות התראות",
+          "device_tracker": "מעקב מיקום",
+          "extra_presence_entities": "אותות נוכחות נוספים (למשל Wi-Fi ביתי)",
+          "receive_notifications": "מקבל התראות",
+          "counts_for_presence": "נספר בנוכחות"
+        }
+      }
+    },
+    "abort": {
+      "jewish_calendar_missing": "קודם יש להגדיר את האינטגרציה Jewish Calendar.",
+      "single_instance_allowed": "שעון שבת כבר מוגדר."
+    },
+    "error": {
+      "invalid_notify": "יש להשתמש בפורמט notify.service_name"
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "active": {
+        "name": "פעיל"
+      },
+      "anyone_home": {
+        "name": "מישהו בבית"
+      }
+    },
+    "sensor": {
+      "phase": {
+        "name": "שלב",
+        "state": {
+          "idle": "ממתין",
+          "asking": "שואל",
+          "decided_home": "הוחלט: בבית",
+          "decided_away": "הוחלט: לא בבית",
+          "checklist": "רשימת מטלות",
+          "active": "פעיל",
+          "waiting_exit": "ממתין ליציאה"
+        }
+      },
+      "next_entry": {
+        "name": "כניסה הבאה"
+      },
+      "next_exit": {
+        "name": "יציאה הבאה"
+      }
+    },
+    "select": {
+      "plan": {
+        "name": "החלטה לשבת",
+        "state": {
+          "unknown": "לא הוחלט",
+          "home": "בבית",
+          "away": "לא בבית"
+        }
+      }
+    },
+    "switch": {
+      "dry_run": {
+        "name": "מצב הדמיה"
+      },
+      "zone_enabled": {
+        "name": "{zone} פעיל (קבוע)"
+      },
+      "zone_this_shabbat": {
+        "name": "{zone} פעיל השבת"
+      },
+      "device_enabled": {
+        "name": "{device} מופעל"
+      },
+      "device_this_shabbat": {
+        "name": "{device} פעיל השבת"
+      }
+    },
+    "number": {
+      "ask_hours_before": {
+        "name": "שעות לפני שבת לשאלה"
+      },
+      "checklist_minutes_before": {
+        "name": "דקות לפני שבת לרשימת מטלות"
+      },
+      "entry_offset": {
+        "name": "הסטת כניסה"
+      },
+      "exit_offset": {
+        "name": "הסטת יציאה"
+      }
+    },
+    "todo": {
+      "checklist": {
+        "name": "רשימת מטלות"
+      }
+    }
+  },
+  "issues": {
+    "calendar_entities_missing": {
+      "title": "חסרות ישויות של Jewish Calendar",
+      "description": "שעון שבת צריך את החיישנים הדלקת נרות הבאה, הבדלה הבאה ואיסור מלאכה בתוקף של Jewish Calendar. יש להפעיל אותם באינטגרציה."
+    },
+    "calendar_unavailable": {
+      "title": "ערכי Jewish Calendar לא זמינים",
+      "description": "הלוח העברי לא דיווח על הדלקת נרות, הבדלה או איסור מלאכה כבר זמן מה. שעון שבת לא יכול לעקוב אחרי השבת עד שיחזור."
+    },
+    "phone_missing": {
+      "title": "טלפון לא נמצא: {name}",
+      "description": "שירות ההתראות של {name} כבר לא קיים ולכן הוא לא יכול לקבל שאלות. יש לוודא שאפליקציית Companion עדיין מותקנת ומחוברת ולטעון מחדש את האינטגרציה."
+    },
+    "dry_run_before_shabbat": {
+      "title": "מצב הדמיה דלוק ושבת קרובה",
+      "description": "שעון שבת רק רושם ביומן מה היה עושה; שום אור או מכשיר לא יופעל. כדי שיפעל באמת, כבו את מצב ההדמיה בדף ההגדרות (לשונית אבחון)."
+    },
+    "rooms_missing": {
+      "title": "חדרים של אזור כבר לא קיימים",
+      "description": "החדרים האלה נמחקו מ-Home Assistant אבל עדיין שייכים לאזור שבת: {rooms}. יש להסיר אותם מהאזור בדף ההגדרות."
+    }
+  },
+  "services": {
+    "set_plan": {
+      "name": "קביעת החלטה",
+      "description": "קובע אם אתם בבית בשבת הקרובה.",
+      "fields": {
+        "plan": {
+          "name": "החלטה",
+          "description": "בבית, לא בבית או לא הוחלט."
+        }
+      }
+    },
+    "send_question_now": {
+      "name": "שליחת השאלה עכשיו",
+      "description": "שואל את כל הטלפונים אם אתם בבית בשבת."
+    },
+    "send_checklist_now": {
+      "name": "שליחת רשימת המטלות עכשיו",
+      "description": "שולח לכל הטלפונים את המטלות שנותרו."
+    },
+    "reset_checklist": {
+      "name": "איפוס רשימת המטלות",
+      "description": "מחזיר את כל המטלות למצב לא בוצע."
+    },
+    "skip_circuit": {
+      "name": "דילוג על אזור לשבת הזו",
+      "description": "מכבה אזור לשבת הקרובה בלבד; הוא חוזר מעצמו אחר כך.",
+      "fields": {
+        "zone": {
+          "name": "אזור",
+          "description": "מזהה האזור."
+        },
+        "skipped": {
+          "name": "מדולג",
+          "description": "אמת לדילוג, שקר להחזרה."
+        },
+        "behavior": {
+          "name": "אורות",
+          "description": "off: לכבות את האורות בכניסה. none: לא לגעת."
+        }
+      }
+    },
+    "run_preflight": {
+      "name": "בדיקת מוכנות",
+      "description": "בודק אם הכל מוכן לשבת ומחזיר את התוצאה."
+    },
+    "skip_device": {
+      "name": "דילוג על מכשיר לשבת הזו",
+      "description": "מכבה מכשיר לשבת הקרובה בלבד; הוא חוזר מעצמו אחר כך.",
+      "fields": {
+        "device": {
+          "name": "מכשיר",
+          "description": ""
+        },
+        "skipped": {
+          "name": "דילוג",
+          "description": ""
+        },
+        "behavior": {
+          "name": "התנהגות",
+          "description": ""
+        }
+      }
+    },
+    "simulate": {
+      "name": "מה יקרה בשבת הזו",
+      "description": "מציג כל שינוי מתוכנן לפי סדר הזמן, בלי להפעיל דבר."
+    },
+    "run_zone": {
+      "name": "הפעלת אזור עכשיו",
+      "description": "מעביר אזור למצב שהשעון שלו רוצה עכשיו.",
+      "fields": {
+        "zone": {
+          "name": "אזור",
+          "description": ""
+        }
+      }
+    },
+    "run_device": {
+      "name": "הפעלת מכשיר עכשיו",
+      "description": "מבצע את המצב הרצוי של מכשיר עכשיו.",
+      "fields": {
+        "device": {
+          "name": "מכשיר",
+          "description": ""
+        }
+      }
+    },
+    "discover_devices": {
+      "name": "חיפוש מכשירים",
+      "description": "מציג ישויות שאפשר להוסיף כמכשירים."
+    },
+    "suggest_native_actions": {
+      "name": "הצעת פעולות הכנה",
+      "description": "מחפש ישויות באותו מכשיר שנראות כמו מצב שבת.",
+      "fields": {
+        "entity": {
+          "name": "ישות",
+          "description": ""
+        }
+      }
+    },
+    "save_zone": {
+      "name": "יצירה או עריכה של אזור",
+      "description": "למנהלים בלבד."
+    },
+    "delete_zone": {
+      "name": "מחיקת אזור",
+      "description": "למנהלים בלבד."
+    },
+    "set_light_zone": {
+      "name": "שיוך אור לאזור",
+      "description": "נותן לאור אחד אזור משלו, או אזור ריק כדי להחזיר אותו לאזור של החדר."
+    },
+    "save_device": {
+      "name": "יצירה או עריכה של מכשיר",
+      "description": "למנהלים בלבד."
+    },
+    "delete_device": {
+      "name": "מחיקת מכשיר",
+      "description": "למנהלים בלבד."
+    },
+    "list_config": {
+      "name": "הצגת ההגדרות",
+      "description": "אזורים, מכשירים והגדרות."
+    },
+    "start_test_cycle": {
+      "name": "התחלת מחזור בדיקה",
+      "description": "חזרה גנרלית על שבת שלמה עכשיו. רק ישויות \"חיות\" מופעלות באמת, כל השאר רק נרשם ביומן.",
+      "fields": {
+        "entry_in_minutes": {
+          "name": "השבת נכנסת בעוד (דקות)",
+          "description": ""
+        },
+        "duration_minutes": {
+          "name": "משך (דקות)",
+          "description": ""
+        },
+        "live_entities": {
+          "name": "ישויות חיות",
+          "description": "ישויות שמופעלות באמת, עם הפסקה בין פקודות."
+        },
+        "inject_faults": {
+          "name": "הזרקת תקלות",
+          "description": "מזהה ישות ומספר הפקודות שהיא תתעלם מהן, כדי לראות את הניסיונות החוזרים."
+        }
+      }
+    },
+    "stop_test_cycle": {
+      "name": "עצירת מחזור הבדיקה",
+      "description": "מסיים את הבדיקה ומחזיר את הישויות החיות למצבן הקודם."
+    }
+  },
+  "selector": {
+    "plan": {
+      "options": {
+        "home": "בבית",
+        "away": "לא בבית",
+        "unknown": "לא הוחלט"
+      }
+    }
+  }
+}

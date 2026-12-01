@@ -1,0 +1,22 @@
+name: Device support
+description: A device or entity type that does not work, or works badly
+labels: [device]
+body:
+  - type: input
+    id: entity
+    attributes:
+      label: Entity type and integration
+      description: For example `climate` from the Electra integration, or `cover` from Shelly.
+    validations:
+      required: true
+  - type: textarea
+    id: attributes
+    attributes:
+      label: What the entity reports
+      description: Developer tools, States, the attributes of one such entity.
+  - type: textarea
+    id: wanted
+    attributes:
+      label: What you want it to do during Shabbat
+    validations:
+      required: true

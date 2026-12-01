@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: Install test requirements
+        run: pip install -r requirements_test.txt
+      - name: Lint
+        run: |
+          ruff check .
+          ruff format --check .
+      - name: Translations
+        run: python scripts/check_translations.py
+      - name: Tests
+        run: python -m pytest -q
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend-src
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend-src/package-lock.json
+      - run: npm ci
+      - name: Translations are generated from one table
+        run: |
+          node translations/build-translations.mjs
+          git diff --exit-code translations
+      - run: npx tsc --noEmit
+      - run: npm test
+      - name: The bundle in the repository is up to date
+        run: |
+          npm run build
+          git diff --exit-code ../custom_components/shabbat_clock/frontend
+
+  hassfest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: home-assistant/actions/hassfest@master
+
+  hacs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hacs/action@main
+        with:
+          category: integration

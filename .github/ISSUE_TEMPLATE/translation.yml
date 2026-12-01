@@ -1,0 +1,15 @@
+name: Translation
+description: Add a language or fix a text
+labels: [translation]
+body:
+  - type: input
+    id: language
+    attributes:
+      label: Language
+    validations:
+      required: true
+  - type: textarea
+    id: text
+    attributes:
+      label: Which text, and what should it say?
+      description: Or open a pull request following CONTRIBUTING-translations.md.

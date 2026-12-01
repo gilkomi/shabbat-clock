@@ -1,0 +1,57 @@
+# Changelog
+
+Versions follow [Semantic Versioning](https://semver.org/). Before 1.0 a minor version may
+change stored data; the store is migrated automatically and an export (Settings, Diagnostics)
+is always possible first.
+
+## 0.6.x
+
+* A switch can be switched off only once it has finished working: pick a power or current sensor,
+  a limit and how many minutes it must stay below it (Devices, *Switch off only when finished*).
+  A sensor that cannot be read never causes a switch-off; leaving home, the end of Shabbat and a skip still switch off at once.
+* The device picker shows the device name and area instead of a technical id, folds away hidden,
+  configuration and diagnostic entities, and searches by name, area and integration.
+* Every clock lists its schedule beside the "Active this Shabbat" switch.
+* Dates and times follow the language chosen for the pages, not the Home Assistant profile.
+* Times of Shabbat or the holiday on the view page: weekday, Gregorian and Hebrew date, a countdown,
+  and the name of the holiday or the Torah portion. Also in kiosk mode.
+* Clocks can be arranged and hidden, on the page itself or in *Clock display*.
+* Every on / off choice is a visible two-way switch.
+* A device clock for every device on the view page (pins or coloured arcs).
+
+## 0.5.x
+
+* Language per person (pages and notifications), a language picker on both pages; the language of a
+  notification follows the person the phone belongs to. The per-phone language setting is gone from the UI.
+* A searchable list with Add for the automations paused during Shabbat.
+
+## 0.4.x
+
+* Double click (double tap) on a clock opens its editor. Fixes for scrolling on a phone and for the
+  bundle being loaded twice by Home Assistant. A 30 minute grid. Readiness and layout checks with a
+  pseudo-language. Diagnostics, new Repairs, a translation checker, export and import that skip what
+  another house lacks, README in two languages, CI for the front end.
+
+## 0.3.x
+
+* The view page, the settings page and the dashboard card (Lit / TypeScript, built into the
+  repository). Roles (`admin`, `member`, `viewer`, `none`) enforced for the WebSocket API,
+  services and entities. WebSocket API for everything the pages do.
+* Admin services to create zones and devices without the UI.
+* Diagnostics download without identifying data. Repairs for Simulation mode close to Shabbat and
+  for rooms deleted from Home Assistant. Export leaves out phones and users; import skips rooms,
+  lights and entities this house does not have and reports them.
+* Hebrew names get readable ids.
+
+## 0.2.x
+
+* Device engine: air conditioners, shutters, fans, media players, scenes and scripts, time windows,
+  compressor protection, actions before Shabbat and after it (native Sabbath modes), safety
+  classes (heating is only switched off unless explicitly allowed, with a time limit).
+* `simulate`, `run_zone`, `run_device`, device discovery, per-device switches.
+
+## 0.1.0
+
+* The Shabbat cycle, presence, the question and its synced answers, the shared checklist, zones and
+  the dial, "active this Shabbat" skips, not-home handling, pausing automations, the readiness
+  check and the summary when Shabbat ends.

@@ -1,0 +1,26 @@
+name: Bug report
+description: Something did not work during or around Shabbat
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Shabbat Clock and Home Assistant versions
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: Settings, Devices & services, Shabbat Clock, Download diagnostics. Names and entity ids are already removed. Paste the file or attach it.
+  - type: textarea
+    id: log
+    attributes:
+      label: Log lines
+      description: Lines with `shabbat_clock` from the Home Assistant log, if any.

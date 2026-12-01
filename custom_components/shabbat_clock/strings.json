@@ -1,0 +1,299 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Shabbat Clock",
+        "description": "Choose when to ask whether you are home, and when to send the checklist. These can be changed later in the settings page.",
+        "data": {
+          "ask_hours_before": "Hours before Shabbat to ask if you are home",
+          "checklist_minutes_before": "Minutes before Shabbat to send the checklist"
+        }
+      },
+      "phones": {
+        "title": "Phones",
+        "description": "{count} Companion App devices were found. Choose the phones that receive questions and count for presence.",
+        "data": {
+          "phones": "Phones",
+          "customize": "Adjust details for each phone"
+        }
+      },
+      "phone_details": {
+        "title": "{name}",
+        "description": "Check the detected details of this phone.",
+        "data": {
+          "notify": "Notify service",
+          "device_tracker": "Location tracker",
+          "extra_presence_entities": "Extra presence signals (for example home Wi-Fi)",
+          "receive_notifications": "Receives notifications",
+          "counts_for_presence": "Counts for presence"
+        }
+      }
+    },
+    "abort": {
+      "jewish_calendar_missing": "The Jewish Calendar integration must be set up first.",
+      "single_instance_allowed": "Shabbat Clock is already set up."
+    },
+    "error": {
+      "invalid_notify": "Use the form notify.service_name"
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "active": {
+        "name": "Active"
+      },
+      "anyone_home": {
+        "name": "Anyone home"
+      }
+    },
+    "sensor": {
+      "phase": {
+        "name": "Phase",
+        "state": {
+          "idle": "Idle",
+          "asking": "Asking",
+          "decided_home": "Decided: home",
+          "decided_away": "Decided: away",
+          "checklist": "Checklist",
+          "active": "Active",
+          "waiting_exit": "Waiting for exit"
+        }
+      },
+      "next_entry": {
+        "name": "Next entry"
+      },
+      "next_exit": {
+        "name": "Next exit"
+      }
+    },
+    "select": {
+      "plan": {
+        "name": "Plan",
+        "state": {
+          "unknown": "Not decided",
+          "home": "Home",
+          "away": "Away"
+        }
+      }
+    },
+    "switch": {
+      "dry_run": {
+        "name": "Dry run"
+      },
+      "zone_enabled": {
+        "name": "{zone} enabled"
+      },
+      "zone_this_shabbat": {
+        "name": "{zone} active this Shabbat"
+      },
+      "device_enabled": {
+        "name": "{device} enabled"
+      },
+      "device_this_shabbat": {
+        "name": "{device} active this Shabbat"
+      }
+    },
+    "number": {
+      "ask_hours_before": {
+        "name": "Hours before Shabbat to ask"
+      },
+      "checklist_minutes_before": {
+        "name": "Minutes before Shabbat for the checklist"
+      },
+      "entry_offset": {
+        "name": "Entry offset"
+      },
+      "exit_offset": {
+        "name": "Exit offset"
+      }
+    },
+    "todo": {
+      "checklist": {
+        "name": "Checklist"
+      }
+    }
+  },
+  "issues": {
+    "calendar_entities_missing": {
+      "title": "Jewish Calendar entities are missing",
+      "description": "Shabbat Clock needs the Jewish Calendar sensors Upcoming candle lighting, Upcoming Havdalah and Issur Melacha in effect. Enable them in the Jewish Calendar integration."
+    },
+    "calendar_unavailable": {
+      "title": "Jewish Calendar values are unavailable",
+      "description": "The Jewish Calendar has not reported candle lighting, Havdalah or Issur Melacha for a while. Shabbat Clock cannot track Shabbat until it does."
+    },
+    "phone_missing": {
+      "title": "Phone not found: {name}",
+      "description": "The notify service of {name} no longer exists, so it cannot receive questions. Check that the Companion App is still installed and signed in, then reload the integration."
+    },
+    "dry_run_before_shabbat": {
+      "title": "Simulation mode is on and Shabbat is close",
+      "description": "Shabbat Clock is only logging what it would do; no light or device will be operated. Turn off Simulation mode in the settings page (Diagnostics) if you want it to run for real."
+    },
+    "rooms_missing": {
+      "title": "Rooms of a zone no longer exist",
+      "description": "These rooms were removed from Home Assistant but still belong to a Shabbat zone: {rooms}. Remove them from the zone in the settings page."
+    }
+  },
+  "services": {
+    "set_plan": {
+      "name": "Set plan",
+      "description": "Decide whether the household is home for the coming Shabbat.",
+      "fields": {
+        "plan": {
+          "name": "Plan",
+          "description": "Home, away, or not decided."
+        }
+      }
+    },
+    "send_question_now": {
+      "name": "Send the question now",
+      "description": "Ask every phone whether you are home for Shabbat."
+    },
+    "send_checklist_now": {
+      "name": "Send the checklist now",
+      "description": "Send the remaining checklist items to every phone."
+    },
+    "reset_checklist": {
+      "name": "Reset the checklist",
+      "description": "Mark every checklist item as not done."
+    },
+    "skip_circuit": {
+      "name": "Skip a zone for this Shabbat",
+      "description": "Turn a zone off for the coming Shabbat only; it returns by itself afterwards.",
+      "fields": {
+        "zone": {
+          "name": "Zone",
+          "description": "The zone id."
+        },
+        "skipped": {
+          "name": "Skipped",
+          "description": "True to skip, false to bring it back."
+        },
+        "behavior": {
+          "name": "Lights",
+          "description": "off: switch the lights off at entry. none: leave them alone."
+        }
+      }
+    },
+    "run_preflight": {
+      "name": "Run the pre-Shabbat check",
+      "description": "Check that everything is ready for Shabbat and return the result."
+    },
+    "skip_device": {
+      "name": "Skip a device for this Shabbat",
+      "description": "Switch a device off for the coming Shabbat only; it returns by itself afterwards.",
+      "fields": {
+        "device": {
+          "name": "Device",
+          "description": ""
+        },
+        "skipped": {
+          "name": "Skip",
+          "description": ""
+        },
+        "behavior": {
+          "name": "Behaviour",
+          "description": ""
+        }
+      }
+    },
+    "simulate": {
+      "name": "What will happen this Shabbat",
+      "description": "List every planned change in time order, without operating anything."
+    },
+    "run_zone": {
+      "name": "Run a zone now",
+      "description": "Put a zone in the state its dial wants right now.",
+      "fields": {
+        "zone": {
+          "name": "Zone",
+          "description": ""
+        }
+      }
+    },
+    "run_device": {
+      "name": "Run a device now",
+      "description": "Apply a device's wanted state right now.",
+      "fields": {
+        "device": {
+          "name": "Device",
+          "description": ""
+        }
+      }
+    },
+    "discover_devices": {
+      "name": "Find devices",
+      "description": "List the entities that can be added as devices."
+    },
+    "suggest_native_actions": {
+      "name": "Suggest preparation actions",
+      "description": "Find entities on the same appliance that look like a Sabbath mode.",
+      "fields": {
+        "entity": {
+          "name": "Entity",
+          "description": ""
+        }
+      }
+    },
+    "save_zone": {
+      "name": "Create or change a zone",
+      "description": "Administrators only."
+    },
+    "delete_zone": {
+      "name": "Delete a zone",
+      "description": "Administrators only."
+    },
+    "set_light_zone": {
+      "name": "Put a light in a zone",
+      "description": "Give one light its own zone, or an empty zone to return it to its room's zone."
+    },
+    "save_device": {
+      "name": "Create or change a device",
+      "description": "Administrators only."
+    },
+    "delete_device": {
+      "name": "Delete a device",
+      "description": "Administrators only."
+    },
+    "list_config": {
+      "name": "Show the configuration",
+      "description": "Zones, devices and settings."
+    },
+    "start_test_cycle": {
+      "name": "Start a test cycle",
+      "description": "Rehearse a whole Shabbat now. Only the live entities are really operated; everything else is only logged.",
+      "fields": {
+        "entry_in_minutes": {
+          "name": "Shabbat starts in (minutes)",
+          "description": ""
+        },
+        "duration_minutes": {
+          "name": "Length (minutes)",
+          "description": ""
+        },
+        "live_entities": {
+          "name": "Live entities",
+          "description": "Entities that are really operated, with a pause between commands."
+        },
+        "inject_faults": {
+          "name": "Inject faults",
+          "description": "Entity id to number of commands it ignores, to watch the retries work."
+        }
+      }
+    },
+    "stop_test_cycle": {
+      "name": "Stop the test cycle",
+      "description": "End the test now and put the live entities back as they were."
+    }
+  },
+  "selector": {
+    "plan": {
+      "options": {
+        "home": "Home",
+        "away": "Away",
+        "unknown": "Not decided"
+      }
+    }
+  }
+}

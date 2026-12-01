@@ -1,0 +1,72 @@
+{
+  "plan": {
+    "home": "בבית",
+    "away": "לא בבית",
+    "unknown": "לא הוחלט"
+  },
+  "question": {
+    "title": "שבת מתקרבת",
+    "message": "האם אנחנו בבית בשבת? היא נכנסת ב-{entry} ויוצאת ב-{exit}.",
+    "reminder": "תזכורת: האם אנחנו בבית בשבת? היא נכנסת ב-{entry}.",
+    "home": "כן, בבית",
+    "away": "לא, לא בבית"
+  },
+  "answer": {
+    "title": "שבת",
+    "update": "תשובה מ-{name}: {plan}. לשינוי היכנסו לדף שעון שבת.",
+    "already": "כבר ענה {name}: {plan}.",
+    "stale": "השאלה הזו כבר לא רלוונטית."
+  },
+  "decision": {
+    "title": "שבת",
+    "auto": "הוחלט אוטומטית: {plan}. אפשר לתקן אם זה לא נכון.",
+    "to_home": "בבית",
+    "to_away": "לא בבית"
+  },
+  "consistency": {
+    "title": "שבת",
+    "message": "סימנתם לא בבית, אבל {name} בבית. להעביר למצב בית?",
+    "switched": "עברנו למצב בית כי {name} בבית.",
+    "switch": "כן, בבית",
+    "keep": "להשאיר לא בבית"
+  },
+  "checklist": {
+    "title": "הכנות לשבת",
+    "message": "נותרו: {count}\n{items}",
+    "done": "הכל מוכן ✔"
+  },
+  "default_checklist": [
+    "לוודא שהתנור והכיריים כבויים",
+    "להגדיר אורות וטיימרים",
+    "להוציא את האשפה",
+    "לסגור חלונות ודלתות",
+    "לטעון את הטלפונים"
+  ],
+  "summary": {
+    "title": "שבת יצאה",
+    "ok": "בוצעו {count} פעולות.",
+    "failed": "בוצעו {count} פעולות; אלה לא הושלמו: {items}",
+    "dry_run": "מצב הדמיה: שום דבר לא הופעל."
+  },
+  "preflight": {
+    "title": "בדיקת שבת",
+    "message": "לבדוק לפני שבת:\n{items}",
+    "codes": {
+      "lights_unavailable": "אורות לא מגיבים ({detail})",
+      "phone_unreachable": "לא רואים את הטלפון של {detail}",
+      "phone_no_notify": "אי אפשר לשלוח התראות אל {detail}",
+      "calendar_unknown": "זמני השבת לא ידועים",
+      "dry_run_on": "מצב הדמיה דלוק: שום דבר לא יופעל",
+      "automation_missing": "אוטומציה להשהיה לא נמצאה ({detail})",
+      "room_missing": "חדר באזור כבר לא קיים ({detail})",
+      "issues_open": "יש תיקונים פתוחים ({detail})",
+      "nothing_configured": "עדיין לא הוגדרו אזורים"
+    }
+  },
+  "device": {
+    "title": "מכשיר לשבת",
+    "lead_failed": "{name} לא עבר למצב שבת ({detail}). עוד יש זמן לתקן.",
+    "exit_failed": "לא הצלחנו להחזיר את {name} אחרי שבת ({detail}). כדאי לבדוק.",
+    "safety_failed": "לא הצלחנו לכבות את {name}. יש לבדוק עכשיו."
+  }
+}

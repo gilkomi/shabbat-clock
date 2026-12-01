@@ -1,0 +1,25 @@
+{
+  "_comment": "Recorded from the real Home Assistant history (binary_sensor.jewish_calendar_issur_melacha_in_effect), Oct 2026, Israel. Times are local. The 23-24 Oct exit is the one the old automation missed.",
+  "shabbatot": [
+    {
+      "name": "2026-10-23/24 (before the clocks went back; UTC+3)",
+      "tz": "Asia/Jerusalem",
+      "candle_lighting": "2026-10-23T17:42:00+03:00",
+      "havdalah": "2026-10-24T18:36:00+03:00",
+      "issur_melacha": [
+        {"at": "2026-10-23T17:42:00+03:00", "state": "on"},
+        {"at": "2026-10-24T18:36:00+03:00", "state": "off"}
+      ]
+    },
+    {
+      "name": "2026-10-30/31 (UTC+2)",
+      "tz": "Asia/Jerusalem",
+      "candle_lighting": "2026-10-30T16:35:00+02:00",
+      "havdalah": "2026-10-31T17:29:00+02:00",
+      "issur_melacha": [
+        {"at": "2026-10-30T16:35:00+02:00", "state": "on"},
+        {"at": "2026-10-31T17:29:00+02:00", "state": "off"}
+      ]
+    }
+  ]
+}
