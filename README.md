@@ -20,6 +20,8 @@ A Home Assistant integration that runs your home through Shabbat and Yom Tov.
 * **Drives other devices** (air conditioners, shutters, fans, TVs, scenes, scripts, plain switches)
   with time windows, each window with its own settings (mode, temperature, position...), and
   prepares appliances that have their own Sabbath mode.
+* **Runs appliance cycles** (dishwasher, washer, dryer) inside a time window, only when the appliance
+  is ready and without its own delayed start. See *Appliance cycles* below.
 * **Does the right thing when you are away:** everything configured is switched off.
 * **Pauses the automations you choose** while Shabbat is in effect and gives them back afterwards.
 * **Does not depend on a sensor edge** to end Shabbat: the end is *evaluated*, with a watchdog.
@@ -170,7 +172,8 @@ person who signed in to the Companion App on it. English and Hebrew are included
 * **Readiness check** (an hour before entry, or on demand): lights not responding, phones that
   cannot be reached, unknown Shabbat times, missing rooms or automations.
 * **What will happen this Shabbat** (`shabbat_clock.simulate`): every planned change in time order,
-  with skips and "not home" taken into account.
+  with skips, "not home" and the start of each appliance cycle taken into account. Before the Shabbat
+  is fixed (about a day ahead) it shows the coming one, assuming everyone is home.
 
 ## Requirements and install
 
@@ -196,8 +199,9 @@ integration page (names, entity ids and user ids are removed).
 
 ## Status
 
-Version 0.6. Tested with 346 backend tests, 41 front-end tests and a browser test (layout, touch,
-languages, permissions). It is being tried on a real home before the first public release.
+Version 0.7. Tested with 397 backend tests, 51 front-end tests and a browser test (layout, touch,
+languages, permissions). It is running in a real home; the first public release is being prepared,
+so expect rough edges and please report them as issues.
 
 ## Development
 
