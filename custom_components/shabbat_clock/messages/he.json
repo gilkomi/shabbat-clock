@@ -56,6 +56,8 @@
       "phone_unreachable": "לא רואים את הטלפון של {detail}",
       "phone_no_notify": "אי אפשר לשלוח התראות אל {detail}",
       "calendar_unknown": "זמני השבת לא ידועים",
+      "cycle_unavailable": "מחזור של מכשיר לא יוכל להתחיל, ישות לא מגיבה ({detail})",
+      "cycle_not_ready": "מכשיר לא מוכן למחזור שלו ({detail})",
       "dry_run_on": "מצב הדמיה דלוק: שום דבר לא יופעל",
       "automation_missing": "אוטומציה להשהיה לא נמצאה ({detail})",
       "room_missing": "חדר באזור כבר לא קיים ({detail})",
@@ -67,6 +69,8 @@
     "title": "מכשיר לשבת",
     "lead_failed": "{name} לא עבר למצב שבת ({detail}). עוד יש זמן לתקן.",
     "exit_failed": "לא הצלחנו להחזיר את {name} אחרי שבת ({detail}). כדאי לבדוק.",
-    "safety_failed": "לא הצלחנו לכבות את {name}. יש לבדוק עכשיו."
+    "safety_failed": "לא הצלחנו לכבות את {name}. יש לבדוק עכשיו.",
+    "cycle_missed": "{name} לא הפעיל את המחזור ({detail}).",
+    "cycle_overrun": "{name} עדיין פועל הרבה אחרי שהיה אמור לסיים ({detail}). כדאי לבדוק."
   }
 }

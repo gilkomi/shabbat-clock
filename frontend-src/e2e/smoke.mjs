@@ -27,6 +27,7 @@ const hass = {
       if (msg.type.endsWith("/light/list")) return [{ entity_id: "light.kitchen", registry_id: "r1", name: "Kitchen", room: "Kitchen", zone: "main", override: "__none__" }];
       if (msg.type.endsWith("/device/discover")) return [{ entity: "e1", entity_id: "climate.salon", name: "Salon", adapter: "climate", default_safety: "none", in_use: false }];
       if (msg.type.endsWith("/device/suggest")) return [];
+      if (msg.type.endsWith("/device/power_sensors")) return [];
       if (msg.type.endsWith("/phone/list")) return [{ id: "gil", name: "Gil", receive_notifications: true, counts_for_presence: true, language: "auto" }];
       if (msg.type.endsWith("/phone/discover")) return [];
       if (msg.type.endsWith("/automation/list")) return [{ registry_id: "r-a", entity_id: "automation.toilet", name: "סנכרון אור בשירותים" }, { registry_id: "r-b", entity_id: "automation.pre", name: "Shabbat - Pre-Check" }, { registry_id: "r-c", entity_id: "automation.boiler", name: "Solar Boiler Protection" }];
@@ -365,6 +366,18 @@ await toggled.waitForTimeout(150);
 const segAfter = await seg();
 check(segAfter && segAfter[1][1] === "true" && segAfter[0][1] === "false", "pressing Off switches the toggle to Off");
 await toggled.screenshot({ path: `${shots}settings-device-toggle-he.png` });
+// ---- an appliance cycle: switching to it shows its form, and saving needs the acknowledgement
+const inDevices = (fn) => toggled.evaluate(fn);
+await inDevices(() => [...document.querySelector("shabbat-clock-settings-panel").shadowRoot.querySelector("shabbat-tab-devices").shadowRoot.querySelectorAll("button")].find((b) => b.textContent.includes("להשתמש כמחזור מכשיר")).click());
+await toggled.waitForTimeout(250);
+const cycleForm = await inDevices(() => {
+  const root = document.querySelector("shabbat-clock-settings-panel").shadowRoot.querySelector("shabbat-tab-devices").shadowRoot;
+  const titles = [...root.querySelectorAll("h3")].map((h) => h.textContent.trim());
+  const save = [...root.querySelectorAll("button.primary")][0];
+  return { titles, saveDisabled: save ? save.disabled : null };
+});
+check(cycleForm.titles.includes("מוכן להפעלה") && cycleForm.titles.includes("הכנה") && cycleForm.saveDisabled === true, "the appliance cycle form shows, and Save waits for the acknowledgement");
+await toggled.screenshot({ path: `${shots}settings-device-cycle-he.png` });
 await toggled.context().close();
 
 // ---- the "pause during Shabbat" list: add with search, remove

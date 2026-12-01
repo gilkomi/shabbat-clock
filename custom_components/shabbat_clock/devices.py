@@ -13,11 +13,13 @@ change between two moments" the same cheap lookups the dial already uses.
 
 from __future__ import annotations
 
+import json
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
+from .appliance_cycle import CycleConfigError, check_window_settings, normalize_cycle
 from .dial import (
     MINUTES_PER_DAY,
     SLOT_MINUTES,
@@ -33,9 +35,9 @@ EXIT_ACTIONS = ("none", "off", "set")
 AWAY_ACTIONS = ("off", "none", "set")
 SKIP_BEHAVIORS = ("off", "none")
 
-SAFETY_CLASSES = ("none", "motion", "heating", "water", "access")
+SAFETY_CLASSES = ("none", "motion", "heating", "water", "access", "appliance")
 # A class can be raised by the user but never lowered under the kind's minimum.
-SAFETY_RANK = {"none": 0, "motion": 1, "heating": 2, "water": 2, "access": 2}
+SAFETY_RANK = {"none": 0, "motion": 1, "heating": 2, "water": 2, "access": 2, "appliance": 1}
 
 DEFAULT_GUARD = {"min_off_minutes": 0, "min_on_minutes": 0, "verify_delay_seconds": 5}
 MAX_NAME_LENGTH = 60
@@ -91,6 +93,12 @@ class Device:
     guard: dict[str, Any] = field(default_factory=lambda: dict(DEFAULT_GUARD))
     safety: dict[str, Any] = field(default_factory=lambda: {"class": "none", "acks": []})
     revision: int = 1
+    # Appliance cycle (spec 10א.14): when set, the device starts runs instead of holding a state.
+    cycle: dict[str, Any] | None = None
+
+    @property
+    def is_cycle(self) -> bool:
+        return self.cycle is not None
 
     @property
     def safety_class(self) -> str:
@@ -120,6 +128,7 @@ class Device:
             "guard": dict(self.guard),
             "safety": {**self.safety, "acks": [dict(a) for a in self.safety.get("acks", [])]},
             "revision": self.revision,
+            "cycle": json.loads(json.dumps(self.cycle)) if self.cycle is not None else None,
         }
 
     @classmethod
@@ -284,7 +293,14 @@ def normalize_device_fields(data: Mapping[str, Any]) -> dict[str, Any]:
             or guard[key] < 0
         ):
             raise DeviceError(f"guard.{key} must be a number of zero or more")
+    try:
+        cycle = normalize_cycle(data.get("cycle"))
+    except CycleConfigError as err:
+        raise DeviceError(str(err)) from err
+    if cycle is not None:
+        return _cycle_device_fields(data, name, entity, cycle, safety, guard)
     return {
+        "cycle": None,
         "name": name,
         "entity": entity,
         "enabled": bool(data.get("enabled", True)),
@@ -312,6 +328,52 @@ def normalize_device_fields(data: Mapping[str, Any]) -> dict[str, Any]:
             "class": _choice(safety.get("class", "none"), SAFETY_CLASSES, "safety.class"),
             "acks": [dict(a) for a in safety.get("acks") or []],
             **{k: v for k, v in safety.items() if k not in ("class", "acks")},
+        },
+    }
+
+
+def _cycle_device_fields(
+    data: Mapping[str, Any],
+    name: str,
+    entity: str,
+    cycle: dict[str, Any],
+    safety: dict[str, Any],
+    guard: dict[str, Any],
+) -> dict[str, Any]:
+    """An appliance cycle device: windows are runs, and nothing else is held or reset."""
+    windows = normalize_windows(data.get("windows") or [])
+    if not windows:
+        raise DeviceError("An appliance cycle needs at least one window")
+    for window in windows:
+        try:
+            check_window_settings(window["settings"])
+        except CycleConfigError as err:
+            raise DeviceError(str(err)) from err
+    return {
+        "cycle": cycle,
+        "name": name,
+        "entity": entity,
+        "enabled": bool(data.get("enabled", True)),
+        "mode": "schedule",
+        "settings": {},
+        "windows": windows,
+        "outside_behavior": "leave",
+        "outside_settings": {},
+        "entry_behavior": "none",
+        "entry_settings": {},
+        "exit_action": "none",
+        "exit_settings": {},
+        "away_action": "none",
+        "away_settings": {},
+        "skip_behavior": "none",
+        "lead_actions": normalize_lead_actions(data.get("lead_actions") or []),
+        "exit_actions": normalize_exit_actions(data.get("exit_actions") or []),
+        "suspend_windows_during_native": False,
+        "guard": guard,
+        "safety": {
+            **{k: v for k, v in safety.items() if k not in ("class", "acks")},
+            "class": "appliance",
+            "acks": [dict(a) for a in safety.get("acks") or []],
         },
     }
 

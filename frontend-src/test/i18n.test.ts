@@ -26,7 +26,10 @@ const dynamic: Record<string, string[]> = {
   "device.opt.": ["off", "leave", "none", "set", "follow_windows"],
   "preset.": ["allOn", "allOff", "invert", "offNight", "eveningUntilMidnight"],
   "safety.": ["none", "motion", "heating", "water", "access"],
-  "adapter.": ["onoff", "fan", "climate", "cover", "media", "activation"],
+  "adapter.": ["onoff", "fan", "climate", "cover", "media", "activation", "cycle"],
+  "cycle.op.": ["state", "in", "not_in", "above", "below"],
+  "cycle.status.": ["waiting", "sent", "running", "finished", "missed", "dry_run"],
+  "cycle.problem.": ["no_windows", "no_ready", "number", "value"],
   "tab.": ["zones", "display", "phones", "devices", "away", "checklist", "users", "general", "diagnostics"],
   "role.": ["admin", "member", "viewer", "none"],
   "zone.entry.": ["follow_dial", "on", "off"],
@@ -57,6 +60,7 @@ needed.add("order.zone");
 needed.add("order.device"); // chosen with a ternary
 needed.add("device.add_lead");
 needed.add("device.add_exit"); // chosen with a ternary in tab-devices.ts
+for (const key of ["add_step", "value", "values", "option"]) needed.add(`cycle.${key}`); // chosen with a ternary or passed as an argument
 for (const key of displayKeys) needed.add(`display.${key}`);
 for (const key of generalKeys) needed.add(`general.${key}`);
 for (const cls of dynamic["safety."]) needed.add(`safety.${cls}.help`);

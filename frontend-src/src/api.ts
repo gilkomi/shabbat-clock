@@ -55,6 +55,9 @@ export interface DeviceView {
   suspend_windows_during_native: boolean;
   guard: Record<string, any>;
   waiting_idle?: boolean;
+  /** Appliance cycle (spec 10א.14): present when this device starts runs instead of holding a state. */
+  cycle?: Record<string, any> | null;
+  cycle_status?: { runs: { window: string; day: string; status: string; not_ready: string[]; tries: number }[]; starts_done: number; starts_max?: number };
   safety: { class: string; acks: any[]; allow_auto_on?: boolean; max_continuous_on_minutes?: number };
   revision: number;
   skipped: boolean;

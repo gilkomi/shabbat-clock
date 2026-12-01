@@ -7,6 +7,7 @@ until then they let an administrator set things up from Developer tools or a scr
 from __future__ import annotations
 
 import copy
+from collections.abc import Callable
 from typing import Any
 
 import voluptuous as vol
@@ -65,6 +66,23 @@ def registry_id(hass: HomeAssistant, value: str) -> str:
     return entry.id
 
 
+def map_cycle_entities(cycle: dict[str, Any], convert: Callable[[str], str]) -> None:
+    """Apply ``convert`` to every entity reference inside an appliance cycle section."""
+    for key in ("prepare_steps", "after_finish_steps"):
+        for step in cycle.get(key) or []:
+            if step.get("entity"):
+                step["entity"] = convert(step["entity"])
+            verify = step.get("verify")
+            if verify and verify.get("entity"):
+                verify["entity"] = convert(verify["entity"])
+    for condition in [
+        *(cycle.get("ready_when") or []),
+        *[c for c in (cycle.get("started_when"), cycle.get("finished_when")) if c],
+    ]:
+        if condition.get("entity"):
+            condition["entity"] = convert(condition["entity"])
+
+
 def resolve_device_fields(hass: HomeAssistant, raw: dict[str, Any]) -> dict[str, Any]:
     """Device fields with every entity reference turned into a registry id."""
     fields = copy.deepcopy(raw)
@@ -84,6 +102,8 @@ def resolve_device_fields(hass: HomeAssistant, raw: dict[str, Any]) -> dict[str,
             verify = action.get("verify")
             if verify and verify.get("entity"):
                 verify["entity"] = registry_id(hass, verify["entity"])
+    if isinstance(fields.get("cycle"), dict):
+        map_cycle_entities(fields["cycle"], lambda value: registry_id(hass, value))
     return fields
 
 

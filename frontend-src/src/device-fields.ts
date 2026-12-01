@@ -127,6 +127,7 @@ export function describeSettings(settings: Record<string, any>): string {
   if (settings.state) parts.push(String(settings.state));
   if (settings.on !== undefined && parts.length === 0) parts.push(settings.on ? "on" : "off");
   if (settings.activate) parts.push("▶");
+  if (settings.program) parts.push(String(settings.program));
   return parts.join(" ");
 }
 

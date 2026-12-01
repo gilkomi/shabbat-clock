@@ -23,7 +23,7 @@ from homeassistant.util import dt as dt_util
 from . import access
 from .access import ROLE_ADMIN, ROLE_MEMBER, ROLE_VIEWER
 from .circuit_engine import UNASSIGNED
-from .config_services import registry_id, resolve_device_fields
+from .config_services import map_cycle_entities, registry_id, resolve_device_fields
 from .const import DEFAULT_SETTINGS, DOMAIN
 from .coordinator import ShabbatCoordinator
 from .cycle import Plan, PlanSource
@@ -133,6 +133,8 @@ def _device_view(coordinator: ShabbatCoordinator, device: Device, now) -> dict[s
                     **action["verify"],
                     "entity": entity_id(action["verify"]["entity"]),
                 }
+    if shown.get("cycle"):
+        map_cycle_entities(shown["cycle"], entity_id)
     if shown["guard"].get("idle_entity"):
         shown["guard"]["idle_entity"] = entity_id(shown["guard"]["idle_entity"])
     window = device.window_at(engine.local_minute(now)) if device.mode == "schedule" else None
@@ -143,6 +145,7 @@ def _device_view(coordinator: ShabbatCoordinator, device: Device, now) -> dict[s
         "skipped": skip is not None,
         "skip_behavior_now": skip,
         "window_now": window["id"] if window else None,
+        "cycle_status": engine.cycles.status_of(coordinator.cycle, device),
     }
 
 
@@ -722,6 +725,15 @@ async def _device_suggest(hass, coordinator, connection, msg, role):
 )
 async def _device_save(hass, coordinator, connection, msg, role):
     fields = resolve_device_fields(hass, msg["fields"])
+    safety = dict(fields.get("safety") or {})
+    if safety.pop("ack_cycle", False) and fields.get("cycle"):
+        # an administrator confirmed that the appliance runs on its own: record who and when
+        safety["acks"] = [
+            *safety.get("acks", []),
+            {"by": connection.user.id, "at": dt_util.utcnow().isoformat()},
+        ]
+    if "safety" in fields:
+        fields["safety"] = safety
     devices = coordinator.devices
     if msg.get("device_id"):
         device = devices.update_device(

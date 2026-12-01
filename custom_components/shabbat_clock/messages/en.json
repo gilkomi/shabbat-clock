@@ -56,6 +56,8 @@
       "phone_unreachable": "Cannot see the phone of {detail}",
       "phone_no_notify": "Cannot send notifications to {detail}",
       "calendar_unknown": "The Shabbat times are not known",
+      "cycle_unavailable": "An appliance cycle cannot start, an entity is not responding ({detail})",
+      "cycle_not_ready": "An appliance is not ready for its cycle ({detail})",
       "dry_run_on": "Simulation mode is on: nothing will be operated",
       "automation_missing": "An automation to pause was not found ({detail})",
       "room_missing": "A room in a zone no longer exists ({detail})",
@@ -67,6 +69,8 @@
     "title": "Shabbat device",
     "lead_failed": "{name} did not switch to its Sabbath mode ({detail}). There is still time to fix it.",
     "exit_failed": "{name} could not be restored after Shabbat ({detail}). Please check it.",
-    "safety_failed": "{name} could not be switched off. Please check it now."
+    "safety_failed": "{name} could not be switched off. Please check it now.",
+    "cycle_missed": "{name} did not run its cycle ({detail}).",
+    "cycle_overrun": "{name} was still running long after it should have finished ({detail}). Please check it."
   }
 }

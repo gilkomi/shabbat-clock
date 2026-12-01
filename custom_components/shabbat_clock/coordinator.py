@@ -837,6 +837,10 @@ class ShabbatCoordinator:
             await self._device_actions(None, dt_util.utcnow())
         for name in self.devices.safety_failures(cycle):
             await self.notifier.send_device_alert("safety_failed", name, "")
+        for device in self.devices.devices.values():
+            if device.is_cycle and device.enabled:
+                for kind, detail in self.devices.cycles.problems(cycle, device):
+                    await self.notifier.send_device_alert(kind, device.name, detail)
 
     async def _away_all(self, cycle: CycleRecord, reason: str) -> None:
         """ "Not home": lights off, and every device does its away action."""

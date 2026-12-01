@@ -11,6 +11,17 @@ import {
   fieldsFor,
   type Field,
 } from "./device-fields.ts";
+import { cycleConfig, cycleStatus } from "./cycle-editor.ts";
+import {
+  canStartCycle,
+  cycleFromServer,
+  cycleProblems,
+  cycleToServer,
+  emptyCycle,
+  needsProgram,
+  programOptions,
+  type UiCycle,
+} from "./cycle-fields.ts";
 import { arcPath, parseHHMM, DEFAULT_DISPLAY } from "./dial-logic.ts";
 import { t } from "./i18n.ts";
 import { TabBase } from "./tab-base.ts";
@@ -69,6 +80,9 @@ interface Draft {
   lead_actions: any[];
   exit_actions: any[];
   suspend_windows_during_native: boolean;
+  cycle: UiCycle | null;
+  /** The administrator confirmed that the appliance runs on its own (needed once). */
+  ackCycle: boolean;
 }
 
 const COLORS = ["#42a5f5", "#ef5350", "#66bb6a", "#ffa726", "#ab47bc", "#26c6da", "#8d6e63", "#ec407a"];
@@ -97,6 +111,8 @@ const fromDevice = (d: DeviceView): Draft => ({
   lead_actions: d.lead_actions.map((a) => ({ ...a })),
   exit_actions: d.exit_actions.map((a) => ({ ...a })),
   suspend_windows_during_native: d.suspend_windows_during_native,
+  cycle: d.cycle ? cycleFromServer(d.cycle) : null,
+  ackCycle: false,
 });
 
 export class TabDevices extends TabBase {
@@ -138,7 +154,8 @@ export class TabDevices extends TabBase {
   }
 
   private async pick(item: Found): Promise<void> {
-    const adapter = adapterOf(item.entity_id)!;
+    const adapter = adapterOf(item.entity_id);
+    const isCycle = item.adapter === "cycle";
     this.picking = false;
     this.draft = {
       id: null,
@@ -148,7 +165,7 @@ export class TabDevices extends TabBase {
       entityId: item.entity_id,
       enabled: true,
       mode: "schedule",
-      settings: defaultSettings(adapter, this.hass.states[item.entity_id]?.attributes),
+      settings: adapter ? defaultSettings(adapter, this.hass.states[item.entity_id]?.attributes) : {},
       windows: [],
       outside_behavior: "off",
       outside_settings: {},
@@ -164,13 +181,16 @@ export class TabDevices extends TabBase {
       lead_actions: [],
       exit_actions: [],
       suspend_windows_during_native: false,
+      cycle: isCycle ? emptyCycle() : null,
+      ackCycle: false,
     };
     await this.loadAux(item.entity);
   }
 
   private async loadAux(entity: string): Promise<void> {
     this.suggestions = await this.api.call("device/suggest", { entity }).catch(() => []);
-    this.powerSensors = await this.api.call<PowerSensor[]>("device/power_sensors", { entity }).catch(() => []);
+    const sensors = await this.api.call<PowerSensor[]>("device/power_sensors", { entity }).catch(() => []);
+    this.powerSensors = Array.isArray(sensors) ? sensors : [];
   }
 
   private async edit(device: DeviceView): Promise<void> {
@@ -181,6 +201,7 @@ export class TabDevices extends TabBase {
 
   private async save(): Promise<void> {
     const d = this.draft!;
+    if (d.cycle) return this.saveCycle(d);
     const adapter = this.adapter!;
     const clean = (s: Record<string, any>) => cleanSettings(adapter, s);
     const fields: Record<string, any> = {
@@ -204,6 +225,31 @@ export class TabDevices extends TabBase {
       lead_actions: d.lead_actions,
       exit_actions: d.exit_actions,
       suspend_windows_during_native: d.suspend_windows_during_native,
+    };
+    await this.run(async () => {
+      const saved = await this.api.call<DeviceView>("device/save", {
+        ...(d.id ? { device_id: d.id, expected_revision: d.revision } : {}),
+        fields,
+      });
+      this.draft = fromDevice({ ...saved, entity_id: d.entityId } as DeviceView);
+    }, t("settings.saved"));
+  }
+
+  private async saveCycle(d: Draft): Promise<void> {
+    const fields: Record<string, any> = {
+      name: d.name,
+      entity: d.entity,
+      enabled: d.enabled,
+      windows: d.windows.map((w) => ({
+        id: w.id,
+        from: w.from,
+        to: w.to,
+        settings: w.settings.program ? { program: w.settings.program } : {},
+      })),
+      safety: { ...d.safety, class: "appliance", ...(d.ackCycle ? { ack_cycle: true } : {}) },
+      lead_actions: d.lead_actions,
+      exit_actions: d.exit_actions,
+      cycle: cycleToServer(d.cycle!),
     };
     await this.run(async () => {
       const saved = await this.api.call<DeviceView>("device/save", {
@@ -324,6 +370,87 @@ export class TabDevices extends TabBase {
       </div>`;
   }
 
+  // ------------------------------------------------------------------ appliance cycle
+  private cycleWindows(d: Draft) {
+    const cycle = d.cycle!;
+    const programs = programOptions(cycle, this.hass.states);
+    const wantsProgram = needsProgram(cycle);
+    const update = (index: number, w: Win) => {
+      const windows = [...d.windows];
+      windows[index] = w;
+      this.patch({ windows });
+    };
+    return html`<h3>${t("cycle.windows_title")}</h3>
+      <div class="muted">${t("cycle.windows_help")}</div>
+      <div class="row">${this.ring(d)}
+        <div>
+          ${d.windows.map(
+            (w, i) => html`<div class="row" style="border-inline-start:6px solid ${COLORS[i % COLORS.length]};padding-inline-start:6px">
+              <label class="field">${t("cycle.from")}<input type="time" step="900" .value=${w.from}
+                @change=${(e: Event) => update(i, { ...w, from: (e.target as HTMLInputElement).value })} /></label>
+              <label class="field">${t("cycle.to")}<input type="time" step="900" .value=${w.to === "24:00" ? "00:00" : w.to}
+                @change=${(e: Event) => update(i, { ...w, to: (e.target as HTMLInputElement).value })} /></label>
+              ${wantsProgram
+                ? programs.length
+                  ? html`<label class="field">${t("cycle.program")}
+                      <select @change=${(e: Event) => update(i, { ...w, settings: { program: (e.target as HTMLSelectElement).value } })}>
+                        <option value="">—</option>
+                        ${programs.map((p) => html`<option value=${p} ?selected=${w.settings.program === p}>${p}</option>`)}
+                      </select></label>`
+                  : html`<label class="field">${t("cycle.program")}<input style="width:130px" .value=${w.settings.program ?? ""}
+                      @change=${(e: Event) => update(i, { ...w, settings: { program: (e.target as HTMLInputElement).value } })} /></label>`
+                : nothing}
+              <button class="danger" @click=${() => this.patch({ windows: d.windows.filter((_, n) => n !== i) })}>✕</button>
+            </div>`,
+          )}
+          <button @click=${() => {
+            const last = d.windows.at(-1);
+            const start = last ? parseHHMM(last.to === "24:00" ? "00:00" : last.to) : 20 * 60 + 30;
+            const end = (start + 120) % 1440;
+            const hh = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+            this.patch({ windows: [...d.windows, { id: `w${Date.now() % 100000}`, from: hh(start), to: hh(end), settings: {} }] });
+          }}>＋ ${t("cycle.add_window")}</button>
+        </div>
+      </div>`;
+  }
+
+  private cycleEditor(d: Draft) {
+    const cycle = d.cycle!;
+    const status = this.snapshot?.devices.find((x) => x.id === d.id)?.cycle_status;
+    const problems = cycleProblems(cycle, d.windows.length);
+    const acked = (d.safety.acks?.length ?? 0) > 0 || d.ackCycle;
+    return html`<div class="card">
+      <datalist id="shabbat-entities">
+        ${Object.keys(this.hass.states)
+          .filter((id) => /^(switch|input_boolean|button|input_button|select|input_select|number|input_number|script|scene|sensor|binary_sensor)\./.test(id))
+          .map((id) => html`<option value=${id}></option>`)}
+      </datalist>
+      <div class="row">
+        <label class="field">${t("settings.name")}
+          <input .value=${d.name} @input=${(e: Event) => this.patch({ name: (e.target as HTMLInputElement).value })} /></label>
+        <span class="muted">${d.entityId} · ${t("cycle.kind")}</span>
+        ${segToggle({ value: d.enabled, onChange: (v) => this.patch({ enabled: v }), trueText: t("toggle.enabled"), falseText: t("toggle.disabled") })}
+      </div>
+      <div class="muted">${t("cycle.intro")}</div>
+      ${d.id ? cycleStatus(status) : nothing}
+      ${this.cycleWindows(d)}
+      ${cycleConfig(cycle, (next) => this.patch({ cycle: next }))}
+      <h3>${t("device.safety")}</h3>
+      <div class="warn">
+        ${t("cycle.ack_text")}
+        ${segToggle({ label: t("cycle.ack"), value: acked, onChange: (v) => this.patch({ ackCycle: v }), trueText: t("toggle.yes"), falseText: t("toggle.no") })}
+      </div>
+      ${problems.map((p) => html`<div class="warn">${t(p)}</div>`)}
+      <div class="row">
+        <button class="primary" ?disabled=${!d.name.trim() || !acked || problems.length > 0} @click=${() => this.save()}>${t("settings.save")}</button>
+        ${d.id ? html`<button class="danger" @click=${() => this.deleteDevice()}>${t("settings.delete")}</button>` : nothing}
+        ${adapterOf(d.entityId)
+          ? html`<button @click=${() => this.patch({ cycle: null, windows: [], safety: { class: "none", acks: [] } })}>${t("cycle.make_normal")}</button>`
+          : nothing}
+      </div>
+    </div>`;
+  }
+
   private behaviour(
     label: string,
     key: "outside_behavior" | "entry_behavior" | "exit_action" | "away_action" | "skip_behavior",
@@ -409,6 +536,7 @@ export class TabDevices extends TabBase {
   }
 
   private editor(d: Draft) {
+    if (d.cycle) return this.cycleEditor(d);
     const adapter = this.adapter;
     const compressor = adapter === "climate";
     return html`<div class="card">
@@ -419,6 +547,9 @@ export class TabDevices extends TabBase {
         <label class="field">${t("settings.name")}
           <input .value=${d.name} @input=${(e: Event) => this.patch({ name: (e.target as HTMLInputElement).value })} /></label>
         <span class="muted">${d.entityId} · ${adapter ?? ""}</span>
+        ${canStartCycle(d.entityId)
+          ? html`<button @click=${() => this.patch({ cycle: emptyCycle(), windows: [], safety: { class: "appliance", acks: [] } })}>${t("cycle.make_cycle")}</button>`
+          : nothing}
         ${segToggle({ value: d.enabled, onChange: (v) => this.patch({ enabled: v }), trueText: t("toggle.enabled"), falseText: t("toggle.disabled") })}
         <label class="field">${t("device.mode")}
           <select @change=${(e: Event) => this.patch({ mode: (e.target as HTMLSelectElement).value })}>

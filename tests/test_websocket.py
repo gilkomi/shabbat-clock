@@ -420,3 +420,33 @@ async def test_idle_guard_goes_through_the_api_with_entity_ids(api, hass):
     assert washer["waiting_idle"] is False
     found = (await api.send("admin", "device/power_sensors", entity="switch.washer"))["result"]
     assert [s["entity_id"] for s in found] == ["sensor.washer_power"]
+
+
+async def test_an_appliance_cycle_is_saved_with_who_acknowledged_it(api, hass):
+    gadgets = Gadgets(hass)
+    gadgets.add("button", "start", "unknown")
+    gadgets.add("binary_sensor", "door", "off")
+    found = (await api.send("admin", "device/discover"))["result"]
+    button = next(i for i in found if i["entity_id"] == "button.start")
+    assert button["adapter"] == "cycle" and button["default_safety"] == "appliance"
+
+    fields = {
+        "name": "Dishwasher",
+        "entity": "button.start",
+        "windows": [{"from": "20:30", "to": "22:30", "settings": {}}],
+        "safety": {"ack_cycle": True},
+        "cycle": {"ready_when": [{"entity": "binary_sensor.door", "state": "off"}]},
+    }
+    saved = await api.send("admin", "device/save", fields=fields)
+    assert saved["success"], saved
+    safety = saved["result"]["safety"]
+    assert safety["acks"][0]["by"] == api.users["admin"].id and "ack_cycle" not in safety
+
+    shown = (await api.send("admin", "device/list"))["result"][0]
+    assert shown["cycle"]["ready_when"][0]["entity"] == "binary_sensor.door"
+    assert shown["cycle_status"]["runs"] == []
+
+    unacknowledged = await api.send(
+        "admin", "device/save", fields={**fields, "safety": {}, "name": "Other"}
+    )
+    assert unacknowledged["success"] is False

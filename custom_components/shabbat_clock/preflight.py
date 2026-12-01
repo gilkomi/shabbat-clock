@@ -28,6 +28,8 @@ LIGHTS_UNAVAILABLE = "lights_unavailable"
 PHONE_UNREACHABLE = "phone_unreachable"
 PHONE_NO_NOTIFY = "phone_no_notify"
 CALENDAR_UNKNOWN = "calendar_unknown"
+CYCLE_UNAVAILABLE = "cycle_unavailable"
+CYCLE_NOT_READY = "cycle_not_ready"
 DRY_RUN_ON = "dry_run_on"
 AUTOMATION_MISSING = "automation_missing"
 ROOM_MISSING = "room_missing"
@@ -73,6 +75,24 @@ def run_preflight(coordinator: ShabbatCoordinator) -> dict[str, Any]:
             problems.append(_problem(PHONE_UNREACHABLE, phone.get("name", phone["id"])))
         if phone.get("receive_notifications", True) and resolve_notify_service(hass, phone) is None:
             problems.append(_problem(PHONE_NO_NOTIFY, phone.get("name", phone["id"])))
+
+    # --- appliance cycles: can the run start, and is the appliance ready now?
+    for device in coordinator.devices.devices.values():
+        key = coordinator.devices.device_key(device.id)
+        skipped = (coordinator.cycle and coordinator.cycle.skips.get(key)) or store.data[
+            "pending_skips"
+        ].get(key)
+        if not device.enabled or not device.is_cycle or not device.windows or skipped:
+            continue
+        ready = coordinator.devices.cycles.readiness(device)
+        if ready["unavailable"]:
+            problems.append(
+                _problem(CYCLE_UNAVAILABLE, f"{device.name}: {', '.join(ready['unavailable'])}")
+            )
+        if ready["not_ready"]:
+            problems.append(
+                _problem(CYCLE_NOT_READY, f"{device.name}: {', '.join(ready['not_ready'])}")
+            )
 
     # --- calendar
     if coordinator.next_entry is None or coordinator.next_exit is None:

@@ -26,7 +26,8 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
 from .actuator import ActuationResult, Actuator
-from .adapters import Adapter, SettingsError, adapter_for
+from .adapters import BLOCKED_DOMAINS, Adapter, SettingsError, adapter_for
+from .appliance_cycle import START_SERVICES, STEP_SERVICES, ApplianceCycles
 from .const import DOMAIN
 from .cycle import CycleRecord
 from .device_actions import KEYWORDS, DeviceActions
@@ -81,6 +82,7 @@ class DeviceEngine:
         self._on_changed: Callable[[], None] | None = None
         self._run_lock = asyncio.Lock()
         self.actions = DeviceActions(self)
+        self.cycles = ApplianceCycles(hass, store, actuator)
 
     def set_change_callback(self, callback: Callable[[], None]) -> None:
         self._on_changed = callback
@@ -117,6 +119,10 @@ class DeviceEngine:
         entry = er.async_get(self.hass).entities.get_entry(normalized["entity"])
         if entry is None:
             raise DeviceError("Unknown entity (a registry id is required)")
+        if normalized["cycle"] is not None:
+            self._validate_cycle(normalized, entry)
+            self.actions.validate(normalized)
+            return normalized
         adapter = adapter_for(entry.entity_id)
         if adapter is None:
             raise DeviceError(f"{entry.entity_id} cannot be controlled by Shabbat Clock")
@@ -142,6 +148,51 @@ class DeviceEngine:
         elif SAFETY_RANK[normalized["safety"]["class"]] < SAFETY_RANK[floor]:
             raise DeviceError(f"Safety class cannot be lower than {floor} for this kind of device")
         return normalized
+
+    def _validate_cycle(self, normalized: dict[str, Any], entry: er.RegistryEntry) -> None:
+        """An appliance cycle may only use entities and services that are known to be safe."""
+        registry = er.async_get(self.hass).entities
+        if entry.domain not in START_SERVICES:
+            raise DeviceError(f"{entry.entity_id} cannot start a cycle (use a button or a switch)")
+        cycle = normalized["cycle"]
+
+        def known(registry_id: str, what: str) -> er.RegistryEntry:
+            found = registry.get_entry(registry_id)
+            if found is None:
+                raise DeviceError(f"Unknown entity in {what} (a registry id is required)")
+            return found
+
+        for step in [*cycle["prepare_steps"], *cycle["after_finish_steps"]]:
+            target = known(step["entity"], "a step")
+            if target.domain in BLOCKED_DOMAINS or step["action"] not in STEP_SERVICES.get(
+                target.domain, frozenset()
+            ):
+                raise DeviceError(f"{target.domain}.{step['action']} is not an allowed step")
+            if step.get("verify"):
+                known(step["verify"]["entity"], "a step check")
+        for condition in [
+            *cycle["ready_when"],
+            *[c for c in (cycle["started_when"], cycle["finished_when"]) if c],
+        ]:
+            known(condition["entity"], "a condition")
+        safety = normalized["safety"]
+        if not safety.get("acks"):
+            raise DeviceError("An appliance cycle needs an acknowledgement (it runs unattended)")
+        self._validate_programs(normalized, registry)
+
+    def _validate_programs(self, normalized: dict[str, Any], registry: Any) -> None:
+        """A window's program must be one the selecting entity offers (when it says so)."""
+        steps = [s for s in normalized["cycle"]["prepare_steps"] if "{{program}}" in str(s["data"])]
+        programs = [w["settings"].get("program") for w in normalized["windows"]]
+        if steps and any(p is None for p in programs):
+            raise DeviceError("Every window needs a program: a prepare step uses {{program}}")
+        for step in steps:
+            target = registry.get_entry(step["entity"])
+            state = self.hass.states.get(target.entity_id) if target else None
+            options = state.attributes.get("options") if state else None
+            for program in programs:
+                if options and program not in options:
+                    raise DeviceError(f"Program {program!r} is not one of {list(options)}")
 
     def _validate_idle_guard(self, normalized: dict[str, Any], adapter: Adapter) -> None:
         guard = normalized["guard"]
@@ -488,7 +539,7 @@ class DeviceEngine:
             self._mark_tick(cycle, now)
             minute = self.local_minute(now)
             for device in self.devices.values():
-                if not device.enabled:
+                if not device.enabled or device.is_cycle:
                     continue
                 off = self._off(device)
                 skip = self.skip_of(cycle, device.id)
@@ -521,7 +572,7 @@ class DeviceEngine:
                 elapsed = (now - previous).total_seconds() / 60
                 start = self.local_minute(previous)
                 for device in self.devices.values():
-                    if not device.enabled or device.mode != "schedule":
+                    if not device.enabled or device.is_cycle or device.mode != "schedule":
                         continue
                     if self.skip_of(cycle, device.id) is not None:
                         continue
@@ -532,6 +583,9 @@ class DeviceEngine:
                             device.desired_at(minute, self._off(device)),
                             "schedule",
                         )
+            for device in self.devices.values():
+                if device.enabled and device.is_cycle and self.skip_of(cycle, device.id) is None:
+                    await self.cycles.tick(cycle, device, minute, now)
             await self._retry_locked(cycle, now)
 
     async def _run_due(self, cycle: CycleRecord, now: datetime, minute: int) -> None:
@@ -573,7 +627,9 @@ class DeviceEngine:
             if queue_actions:
                 self.actions.start_exit_actions(cycle, dt_util.utcnow())
             for device in self.devices.values():
-                if not device.enabled or self.skip_of(cycle, device.id) is not None:
+                if not device.enabled or device.is_cycle:
+                    continue
+                if self.skip_of(cycle, device.id) is not None:
                     continue
                 await self._send(
                     cycle, device, device.exit_desired(self._off(device)), "exit", force=True
@@ -583,7 +639,7 @@ class DeviceEngine:
         """Not home: each device does its ``away_action`` once (restricted ones only ever off)."""
         async with self._run_lock:
             for device in self.devices.values():
-                if not device.enabled:
+                if not device.enabled or device.is_cycle:
                     continue
                 desired = device.away_desired(self._off(device))
                 if device.safety_class in RESTRICTED_CLASSES and desired.kind == "leave":
@@ -593,7 +649,7 @@ class DeviceEngine:
     async def run_now(self, cycle: CycleRecord, device_id: str, now: datetime) -> bool:
         """Apply one device's wanted state right now (a manual test or repair)."""
         device = self.get_device(device_id)
-        if device is None:
+        if device is None or device.is_cycle:
             return False
         async with self._run_lock:
             desired = device.desired_at(self.local_minute(now), self._off(device))
@@ -637,7 +693,8 @@ class DeviceEngine:
             if entry.platform == DOMAIN:
                 continue  # our own switches are not devices
             adapter = adapter_for(entry.entity_id)
-            if adapter is None or entry.domain == "light":
+            is_button = entry.domain in ("button", "input_button")
+            if (adapter is None and not is_button) or entry.domain == "light":
                 continue
             found.append(
                 {
@@ -645,8 +702,8 @@ class DeviceEngine:
                     "entity_id": entry.entity_id,
                     **self._describe(entry),
                     "domain": entry.domain,
-                    "adapter": adapter.name,
-                    "default_safety": adapter.default_safety,
+                    "adapter": adapter.name if adapter else "cycle",
+                    "default_safety": adapter.default_safety if adapter else "appliance",
                     "in_use": entry.id in used,
                     "hidden": entry.hidden_by is not None,
                     "category": entry.entity_category.value if entry.entity_category else None,
@@ -730,7 +787,7 @@ class DeviceEngine:
         minute = self.local_minute(now)
         self._mark_tick(cycle, now)
         for device in self.devices.values():
-            if device.enabled and self.skip_of(cycle, device.id) is None:
+            if device.enabled and not device.is_cycle and self.skip_of(cycle, device.id) is None:
                 desired = device.desired_at(minute, self._off(device))
                 if desired.kind == "set":
                     cycle.sent[self.device_key(device.id)] = desired.signature
@@ -740,7 +797,11 @@ class DeviceEngine:
             self._mark_tick(cycle, now)
             minute = self.local_minute(now)
             for device in self.devices.values():
-                if device.enabled and self.skip_of(cycle, device.id) is None:
+                if (
+                    device.enabled
+                    and not device.is_cycle
+                    and self.skip_of(cycle, device.id) is None
+                ):
                     await self._send(
                         cycle,
                         device,
@@ -764,6 +825,8 @@ class DeviceEngine:
                     moments.append(moment)
             if device.mode != "schedule":
                 continue
+            if device.is_cycle:
+                moments.extend(self.cycles.due_times(cycle, device))
             delta = minutes_to_next_change(device.slot_ids(), minute)
             if delta is not None and (soonest is None or delta < soonest):
                 soonest = delta
