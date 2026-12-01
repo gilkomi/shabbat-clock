@@ -240,6 +240,8 @@
   "device.restore": "Restore previous state",
   "device.verify_state": "Expect state",
   "device.suspend_windows": "Pause the windows while the native mode is on",
+  "device.preview_projected": "This Shabbat has not been fixed yet, so this is the coming one, assuming everyone is home.",
+  "device.preview_empty": "Nothing is planned.",
   "device.preview": "What will happen this Shabbat",
   "device.safety": "Safety",
   "device.safety_class": "Safety class",

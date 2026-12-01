@@ -4,6 +4,10 @@ Versions follow [Semantic Versioning](https://semver.org/). Before 1.0 a minor v
 change stored data; the store is migrated automatically and an export (Settings, Diagnostics)
 is always possible first.
 
+## 0.7.1
+
+* The preview (*What will happen this Shabbat*) is also in the appliance cycle form, and it works days ahead: until the Shabbat is fixed it shows the coming one, assuming everyone is home.
+
 ## 0.7.0
 
 * **Appliance cycles:** a new kind of device for a dishwasher, washer or dryer. One run per window,

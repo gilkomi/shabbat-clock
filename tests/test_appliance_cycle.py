@@ -371,3 +371,15 @@ async def test_the_preview_lists_each_run_that_may_start(hass, jewish_calendar, 
 
     c.cycle.skips[c.devices.device_key(device.id)] = "off"
     assert not [e for e in simulate(c)["events"] if e["id"] == device.id]
+
+
+async def test_the_preview_works_before_the_cycle_is_fixed(hass, jewish_calendar, freezer):
+    from custom_components.shabbat_clock.simulate import simulate
+
+    c = await go(hass, jewish_calendar, freezer, at(26, 12))  # the middle of the week
+    assert c.cycle is None
+    dw = Dishwasher(hass, Gadgets(hass))
+    device = dw.create(c)
+    result = simulate(c)
+    assert result["projected"] is True
+    assert [e["what"] for e in result["events"] if e["id"] == device.id] == ["start run (eco)"]

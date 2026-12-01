@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.util import dt as dt_util
 
-from .cycle import Plan
+from .cycle import CycleRecord, Plan
 from .dial import SLOT_MINUTES
 
 if TYPE_CHECKING:
@@ -27,8 +27,23 @@ def _describe(settings: dict[str, Any]) -> str:
 def simulate(coordinator: ShabbatCoordinator) -> dict[str, Any]:
     """The planned changes for the current cycle, or an explanation why there are none."""
     cycle = coordinator.cycle
+    projected = False
     if cycle is None:
-        return {"cycle_id": None, "plan": None, "events": []}
+        # Not latched yet (that happens a day or so before): look at the coming one as if
+        # the household is home, so a configuration can be checked days ahead.
+        entry, leave = coordinator.next_entry, coordinator.next_exit
+        if entry is None or leave is None:
+            return {"cycle_id": None, "plan": None, "events": [], "projected": False}
+        cycle = CycleRecord(
+            cycle_id="projected",
+            candle_lighting=entry,
+            havdalah=leave,
+            entry_at=entry,
+            exit_at=leave,
+            plan=Plan.HOME,
+            skips=dict(coordinator.store.data.get("pending_skips", {})),
+        )
+        projected = True
     zones = coordinator.engine
     devices = coordinator.devices
     events: list[dict[str, Any]] = []
@@ -60,7 +75,12 @@ def simulate(coordinator: ShabbatCoordinator) -> dict[str, Any]:
                         _describe(desired.settings),
                         "away",
                     )
-        return {"cycle_id": cycle.cycle_id, "plan": cycle.plan.value, "events": events}
+        return {
+            "cycle_id": cycle.cycle_id,
+            "plan": cycle.plan.value,
+            "events": events,
+            "projected": projected,
+        }
 
     skips = cycle.skips
     start_minute = zones.local_minute(cycle.entry_at)
@@ -161,7 +181,12 @@ def simulate(coordinator: ShabbatCoordinator) -> dict[str, Any]:
             )
 
     events.sort(key=lambda event: (event["at"], event["kind"], event["name"]))
-    return {"cycle_id": cycle.cycle_id, "plan": cycle.plan.value, "events": events}
+    return {
+        "cycle_id": cycle.cycle_id,
+        "plan": cycle.plan.value,
+        "events": events,
+        "projected": projected,
+    }
 
 
 def _simulate_cycle(add, device, zones, cycle, start_minute: int) -> None:

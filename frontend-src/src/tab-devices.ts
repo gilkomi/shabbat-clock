@@ -122,6 +122,7 @@ export class TabDevices extends TabBase {
   @state() private filter = "";
   @state() private picking = false;
   @state() private preview: any[] | null = null;
+  @state() private previewProjected = false;
   @state() private suggestions: any[] = [];
   @state() private powerSensors: PowerSensor[] = [];
   @state() private showAll = false;
@@ -274,8 +275,9 @@ export class TabDevices extends TabBase {
 
   private async showPreview(): Promise<void> {
     await this.run(async () => {
-      const result = await this.api.call<{ events: any[] }>("simulate");
+      const result = await this.api.call<{ events: any[]; projected?: boolean }>("simulate");
       this.preview = result.events;
+      this.previewProjected = !!result.projected;
     });
   }
 
@@ -455,6 +457,7 @@ export class TabDevices extends TabBase {
       <div class="row">
         <button class="primary" ?disabled=${!d.name.trim() || !acked || problems.length > 0} @click=${() => this.save()}>${t("settings.save")}</button>
         ${d.id ? html`<button class="danger" @click=${() => this.deleteDevice()}>${t("settings.delete")}</button>` : nothing}
+        <button @click=${() => this.showPreview()}>${t("device.preview")}</button>
         ${adapterOf(d.entityId)
           ? html`<button @click=${() => this.patch({ cycle: null, windows: [], safety: { class: "none", acks: [] } })}>${t("cycle.make_normal")}</button>`
           : nothing}
@@ -659,6 +662,8 @@ export class TabDevices extends TabBase {
   private previewBox() {
     if (!this.preview) return nothing;
     return html`<div class="card"><h3>${t("device.preview")}</h3>
+      ${this.previewProjected ? html`<div class="muted">${t("device.preview_projected")}</div>` : nothing}
+      ${this.preview.length === 0 ? html`<div class="muted">${t("device.preview_empty")}</div>` : nothing}
       <table>${this.preview.map((e) => html`<tr>
         <td>${new Intl.DateTimeFormat(this.snapshot.ui_language || this.hass.language, { timeZone: this.snapshot.time_zone, weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(e.at))}</td>
         <td>${e.name}</td><td>${e.what}</td><td class="muted">${e.reason}</td></tr>`)}</table>

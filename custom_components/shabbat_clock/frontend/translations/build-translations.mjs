@@ -262,6 +262,11 @@ const T = {
   "device.restore": ["Restore previous state", "להחזיר מצב קודם"],
   "device.verify_state": ["Expect state", "מצב צפוי"],
   "device.suspend_windows": ["Pause the windows while the native mode is on", "להשהות את החלונות כל עוד המצב המקורי דלוק"],
+  "device.preview_projected": [
+    "This Shabbat has not been fixed yet, so this is the coming one, assuming everyone is home.",
+    "השבת הקרובה עוד לא ננעלה, ולכן זו תחזית לשבת הקרובה בהנחה שכולם בבית.",
+  ],
+  "device.preview_empty": ["Nothing is planned.", "אין שום דבר מתוכנן."],
   "device.preview": ["What will happen this Shabbat", "מה יקרה בשבת הזו"],
   "device.safety": ["Safety", "בטיחות"],
   "device.safety_class": ["Safety class", "מחלקת בטיחות"],

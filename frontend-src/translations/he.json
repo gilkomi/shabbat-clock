@@ -240,6 +240,8 @@
   "device.restore": "להחזיר מצב קודם",
   "device.verify_state": "מצב צפוי",
   "device.suspend_windows": "להשהות את החלונות כל עוד המצב המקורי דלוק",
+  "device.preview_projected": "השבת הקרובה עוד לא ננעלה, ולכן זו תחזית לשבת הקרובה בהנחה שכולם בבית.",
+  "device.preview_empty": "אין שום דבר מתוכנן.",
   "device.preview": "מה יקרה בשבת הזו",
   "device.safety": "בטיחות",
   "device.safety_class": "מחלקת בטיחות",
