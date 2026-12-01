@@ -1,7 +1,7 @@
 // "Open this clock for editing": the view page links to the settings page with ?edit=zone:<id>
 // or ?edit=device:<id>, and the settings page reads it on load.
 
-export const SETTINGS_PATH = "/shabbat-clock-settings";
+export const SETTINGS_PATH = "/shabbat-clock-settings-next";
 
 export type EditKind = "zone" | "device";
 

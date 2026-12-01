@@ -184,7 +184,7 @@ export class TabZones extends TabBase {
       </div>
       <div class="two">
         <div>
-          <shabbat-dial
+          <shabbatx-dial
             editable
             .pins=${draft.pins}
             .display=${display}
@@ -195,7 +195,7 @@ export class TabZones extends TabBase {
             .subLabel=${t("settings.hours_on", { hours })}
             .locked=${locked}
             @pins-changed=${(e: CustomEvent) => this.patch({ pins: e.detail.pins })}
-          ></shabbat-dial>
+          ></shabbatx-dial>
           <div class="row">
             ${(["allOn", "allOff", "invert", "offNight", "eveningUntilMidnight"] as const).map(
               (name) => html`<button ?disabled=${!!locked}
@@ -310,5 +310,5 @@ export class TabZones extends TabBase {
   }
 }
 
-safeDefine("shabbat-tab-zones", TabZones);
+safeDefine("shabbatx-tab-zones", TabZones);
 export const _slots = SLOTS;

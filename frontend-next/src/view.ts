@@ -357,8 +357,8 @@ export class ShabbatClockView extends ShabbatBase {
         padding-top: 4px;
         border-top: 1px solid var(--sc-line);
       }
-      .l-body shabbat-dial,
-      .l-body shabbat-window-ring {
+      .l-body shabbatx-dial,
+      .l-body shabbatx-window-ring {
         max-width: 280px;
         align-self: center;
         width: 100%;
@@ -507,7 +507,7 @@ export class ShabbatClockView extends ShabbatBase {
       zone.mode === "always_on"
         ? rangesToPins([{ from: "00:00", to: "24:00" }])
         : rangesToPins(zone.on_ranges);
-    return html`<shabbat-dial
+    return html`<shabbatx-dial
       .pins=${pins}
       .display=${snap.display}
       .nowMinute=${minuteOfDay(new Date(snap.now), this.zone)}
@@ -516,7 +516,7 @@ export class ShabbatClockView extends ShabbatBase {
       .label=${zone.name}
       .subLabel=${this.lightsText(zone)}
       .locked=${this.zoneLock(zone)}
-    ></shabbat-dial>`;
+    ></shabbatx-dial>`;
   }
 
   private deviceLock(device: DeviceView): string {
@@ -546,7 +546,7 @@ export class ShabbatClockView extends ShabbatBase {
       const onWindows = device.windows
         .filter((w) => w.settings.on !== false)
         .map((w) => ({ from: w.from, to: w.to }));
-      return html`<shabbat-dial
+      return html`<shabbatx-dial
         .pins=${rangesToPins(onWindows)}
         .display=${common.display}
         .nowMinute=${common.nowMinute}
@@ -555,7 +555,7 @@ export class ShabbatClockView extends ShabbatBase {
         .label=${device.name}
         .subLabel=${subLabel}
         .locked=${locked}
-      ></shabbat-dial>`;
+      ></shabbatx-dial>`;
     }
     const windows =
       device.mode === "always"
@@ -563,7 +563,7 @@ export class ShabbatClockView extends ShabbatBase {
         : device.mode === "schedule"
           ? device.windows
           : [];
-    return html`<shabbat-window-ring
+    return html`<shabbatx-window-ring
       .windows=${windows}
       .display=${common.display}
       .nowMinute=${common.nowMinute}
@@ -573,7 +573,7 @@ export class ShabbatClockView extends ShabbatBase {
       .label=${device.name}
       .subLabel=${device.mode === "schedule" ? subLabel : ""}
       .locked=${locked}
-    ></shabbat-window-ring>`;
+    ></shabbatx-window-ring>`;
   }
 
   // ================================================================ the cards
@@ -888,4 +888,4 @@ export class ShabbatClockView extends ShabbatBase {
   }
 }
 
-safeDefine("shabbat-clock-view", ShabbatClockView);
+safeDefine("shabbatx-clock-view", ShabbatClockView);

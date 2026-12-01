@@ -84,7 +84,7 @@ export class TabBase extends LitElement {
         border-radius: 6px;
         margin: 6px 0;
       }
-      shabbat-dial {
+      shabbatx-dial {
         max-width: 360px;
       }
       h2,

@@ -38,18 +38,22 @@ node translations/build-translations.mjs   # after editing the translation table
 node e2e/smoke.mjs    # real browser against a mock Home Assistant, screenshots in e2e/shots/
 ```
 
-## The switch (when you decide)
+## Side by side, then the switch
 
-The integration serves one folder, named in `custom_components/shabbat_clock/panels.py`:
+Both looks run at the same time in Home Assistant, so they can be compared:
 
-```python
-FRONTEND_DIR = Path(__file__).parent / "frontend"
-```
+| | classic | new look |
+|---|---|---|
+| sidebar | Shabbat Clock, Shabbat Clock settings | Shabbat Clock (new), Shabbat Clock settings (new) |
+| address | `/shabbat-clock`, `/shabbat-clock-settings` | `/shabbat-clock-next`, `/shabbat-clock-settings-next` |
+| static folder | `frontend/` | `frontend_next/` |
+| element names | `shabbat-...` | `shabbatx-...` (so the two bundles never collide in one page) |
 
-To use the new look change that one line to `"frontend_next"`, raise the version in `manifest.json` (so browsers
-fetch the new bundle), deploy as usual and restart Home Assistant. To go back, change it back.
+Both talk to the same data, so a change in one shows in the other. `panels.py` registers the new pair next to the
+classic pair (and only when `frontend_next/` is part of the install). The dashboard card exists only in the classic bundle.
 
-To make the move final (one look only) after a few real Shabbatot:
-1. replace `frontend-src/` with `frontend-next/` (and delete the old output folder `custom_components/shabbat_clock/frontend/`),
-2. in `frontend-next/build.mjs` change the output to `.../frontend`, rename the folder to `frontend-src`,
-3. put `FRONTEND_DIR` back to `"frontend"`, update `.gitignore` and the paths in `ci.yml` and `e2e/smoke.mjs`.
+When you decide for the new look:
+1. In `frontend-next/src` change the element prefix back (`shabbatx-` to `shabbat-`) and `SETTINGS_PATH` in `edit-link.ts`
+   to `/shabbat-clock-settings`; put the card back in `index.ts` if you want it.
+2. Replace `frontend-src/` with `frontend-next/`, build into `.../frontend`, delete `frontend_next/`.
+3. In `panels.py` remove `_register_next_panels` and its constants and test, then update `.gitignore`, `ci.yml`.

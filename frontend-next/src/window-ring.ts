@@ -219,4 +219,4 @@ export class ShabbatWindowRing extends LitElement {
   }
 }
 
-safeDefine("shabbat-window-ring", ShabbatWindowRing);
+safeDefine("shabbatx-window-ring", ShabbatWindowRing);

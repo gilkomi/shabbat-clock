@@ -691,4 +691,4 @@ export class TabDevices extends TabBase {
   }
 }
 
-safeDefine("shabbat-tab-devices", TabDevices);
+safeDefine("shabbatx-tab-devices", TabDevices);

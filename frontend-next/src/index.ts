@@ -1,7 +1,7 @@
 // Entry point of the bundle. Loaded once per page by Home Assistant; it defines:
-//   shabbat-clock-view-panel      the view page (sidebar panel)
-//   shabbat-clock-settings-panel  the settings page (sidebar panel, administrators only)
-//   shabbat-clock-view-card       the view page as a wide card for a dashboard view
+//   shabbatx-clock-view-panel      the view page (sidebar panel)
+//   shabbatx-clock-settings-panel  the settings page (sidebar panel, administrators only)
+//   shabbatx-clock-view-card       the view page as a wide card for a dashboard view
 import { css } from "lit";
 import { safeDefine } from "./define.ts";
 import { ShabbatClockSettings } from "./settings.ts";
@@ -44,15 +44,15 @@ class ViewCard extends ShabbatClockView {
 }
 
 
-safeDefine("shabbat-clock-view-panel", ViewPanel);
-safeDefine("shabbat-clock-settings-panel", SettingsPanel);
-safeDefine("shabbat-clock-view-card", ViewCard);
+safeDefine("shabbatx-clock-view-panel", ViewPanel);
+safeDefine("shabbatx-clock-settings-panel", SettingsPanel);
+safeDefine("shabbatx-clock-view-card", ViewCard);
 
 const w = window as unknown as { customCards?: Array<Record<string, unknown>> };
 w.customCards = w.customCards ?? [];
 w.customCards.push({
-  type: "shabbat-clock-view-card",
-  name: "Shabbat Clock",
+  type: "shabbatx-clock-view-card",
+  name: "Shabbat Clock (new look)",
   description: "All the Shabbat clocks at once",
   preview: false,
 });

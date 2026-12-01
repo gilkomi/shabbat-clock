@@ -273,4 +273,4 @@ export function applyPreset(name: keyof typeof PRESETS, pins: boolean[]): boolea
   return PRESETS[name](pins);
 }
 
-safeDefine("shabbat-dial", ShabbatDial);
+safeDefine("shabbatx-dial", ShabbatDial);

@@ -74,12 +74,12 @@ export class TabDisplay extends TabBase {
           ${select(t("display.direction"), "direction", ["cw", "ccw"])}
           ${select(t("display.grid_minutes"), "grid_minutes", [15, 30])}
         </div>
-        <shabbat-dial .pins=${sample} .display=${display} label=${t("display.sample")}
-          .nowMinute=${minuteOfDay(new Date(this.snapshot.now), this.snapshot.time_zone)}></shabbat-dial>
+        <shabbatx-dial .pins=${sample} .display=${display} label=${t("display.sample")}
+          .nowMinute=${minuteOfDay(new Date(this.snapshot.now), this.snapshot.time_zone)}></shabbatx-dial>
       </div>`;
   }
 }
-safeDefine("shabbat-tab-display", TabDisplay);
+safeDefine("shabbatx-tab-display", TabDisplay);
 
 // ----------------------------------------------------------------------- phones
 export class TabPhones extends TabBase {
@@ -132,7 +132,7 @@ export class TabPhones extends TabBase {
         : nothing}`;
   }
 }
-safeDefine("shabbat-tab-phones", TabPhones);
+safeDefine("shabbatx-tab-phones", TabPhones);
 
 // ----------------------------------------------------------------------- away
 export class TabAway extends TabBase {
@@ -181,7 +181,7 @@ export class TabAway extends TabBase {
       </div>`;
   }
 }
-safeDefine("shabbat-tab-away", TabAway);
+safeDefine("shabbatx-tab-away", TabAway);
 
 // ----------------------------------------------------------------------- checklist
 export class TabChecklist extends TabBase {
@@ -222,7 +222,7 @@ export class TabChecklist extends TabBase {
       </div>`;
   }
 }
-safeDefine("shabbat-tab-checklist", TabChecklist);
+safeDefine("shabbatx-tab-checklist", TabChecklist);
 
 // ----------------------------------------------------------------------- users
 export class TabUsers extends TabBase {
@@ -279,7 +279,7 @@ export class TabUsers extends TabBase {
       </div>`;
   }
 }
-safeDefine("shabbat-tab-users", TabUsers);
+safeDefine("shabbatx-tab-users", TabUsers);
 
 // ----------------------------------------------------------------------- general settings
 const NUMBERS: Array<[string, number, number, number]> = [
@@ -347,15 +347,15 @@ export class TabGeneral extends TabBase {
         </div>
         <h3>${t("general.suspend_automations")}</h3>
         <p class="muted">${t("general.suspend_help")}</p>
-        <shabbat-entity-list
+        <shabbatx-entity-list
           .options=${this.automations}
           .value=${s_suspended(this.snapshot)}
           @value-changed=${(e: CustomEvent) => this.change({ suspend_automations: e.detail.value })}
-        ></shabbat-entity-list>
+        ></shabbatx-entity-list>
       </div>`;
   }
 }
-safeDefine("shabbat-tab-general", TabGeneral);
+safeDefine("shabbatx-tab-general", TabGeneral);
 
 // ----------------------------------------------------------------------- diagnostics
 export class TabDiagnostics extends TabBase {
@@ -412,4 +412,4 @@ export class TabDiagnostics extends TabBase {
       </div>`;
   }
 }
-safeDefine("shabbat-tab-diagnostics", TabDiagnostics);
+safeDefine("shabbatx-tab-diagnostics", TabDiagnostics);

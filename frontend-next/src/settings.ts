@@ -90,23 +90,23 @@ export class ShabbatClockSettings extends ShabbatBase {
     const props = { api: this.api, snapshot: this.snapshot!, hass: this.hass };
     switch (this.tab) {
       case "zones":
-        return html`<shabbat-tab-zones .selectId=${this.selectId} .api=${props.api} .snapshot=${props.snapshot} .hass=${props.hass}></shabbat-tab-zones>`;
+        return html`<shabbatx-tab-zones .selectId=${this.selectId} .api=${props.api} .snapshot=${props.snapshot} .hass=${props.hass}></shabbatx-tab-zones>`;
       case "display":
-        return html`<shabbat-tab-display .api=${props.api} .snapshot=${props.snapshot} .hass=${props.hass}></shabbat-tab-display>`;
+        return html`<shabbatx-tab-display .api=${props.api} .snapshot=${props.snapshot} .hass=${props.hass}></shabbatx-tab-display>`;
       case "phones":
-        return html`<shabbat-tab-phones .api=${props.api} .snapshot=${props.snapshot} .hass=${props.hass}></shabbat-tab-phones>`;
+        return html`<shabbatx-tab-phones .api=${props.api} .snapshot=${props.snapshot} .hass=${props.hass}></shabbatx-tab-phones>`;
       case "devices":
-        return html`<shabbat-tab-devices .selectId=${this.selectId} .api=${props.api} .snapshot=${props.snapshot} .hass=${props.hass}></shabbat-tab-devices>`;
+        return html`<shabbatx-tab-devices .selectId=${this.selectId} .api=${props.api} .snapshot=${props.snapshot} .hass=${props.hass}></shabbatx-tab-devices>`;
       case "away":
-        return html`<shabbat-tab-away .api=${props.api} .snapshot=${props.snapshot} .hass=${props.hass}></shabbat-tab-away>`;
+        return html`<shabbatx-tab-away .api=${props.api} .snapshot=${props.snapshot} .hass=${props.hass}></shabbatx-tab-away>`;
       case "checklist":
-        return html`<shabbat-tab-checklist .api=${props.api} .snapshot=${props.snapshot} .hass=${props.hass}></shabbat-tab-checklist>`;
+        return html`<shabbatx-tab-checklist .api=${props.api} .snapshot=${props.snapshot} .hass=${props.hass}></shabbatx-tab-checklist>`;
       case "users":
-        return html`<shabbat-tab-users .api=${props.api} .snapshot=${props.snapshot} .hass=${props.hass}></shabbat-tab-users>`;
+        return html`<shabbatx-tab-users .api=${props.api} .snapshot=${props.snapshot} .hass=${props.hass}></shabbatx-tab-users>`;
       case "general":
-        return html`<shabbat-tab-general .api=${props.api} .snapshot=${props.snapshot} .hass=${props.hass}></shabbat-tab-general>`;
+        return html`<shabbatx-tab-general .api=${props.api} .snapshot=${props.snapshot} .hass=${props.hass}></shabbatx-tab-general>`;
       case "diagnostics":
-        return html`<shabbat-tab-diagnostics .api=${props.api} .snapshot=${props.snapshot} .hass=${props.hass}></shabbat-tab-diagnostics>`;
+        return html`<shabbatx-tab-diagnostics .api=${props.api} .snapshot=${props.snapshot} .hass=${props.hass}></shabbatx-tab-diagnostics>`;
     }
   }
 
@@ -150,4 +150,4 @@ export class ShabbatClockSettings extends ShabbatBase {
   }
 }
 
-safeDefine("shabbat-clock-settings", ShabbatClockSettings);
+safeDefine("shabbatx-clock-settings", ShabbatClockSettings);

@@ -195,4 +195,4 @@ export class EntityList extends LitElement {
   }
 }
 
-safeDefine("shabbat-entity-list", EntityList);
+safeDefine("shabbatx-entity-list", EntityList);

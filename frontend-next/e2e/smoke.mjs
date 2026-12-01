@@ -118,7 +118,7 @@ async function open(lang, element, size = { width: 1400, height: 900 }, extra = 
   tab.on("console", (m) => { if (["error", "warning"].includes(m.type())) problems.push(`${lang}/${element}: ${m.text()}`); });
   tab.on("pageerror", (e) => problems.push(`${lang}/${element}: ${e.message}`));
   await tab.goto(`${base}/${lang}${query}`);
-  await tab.waitForFunction(() => customElements.get("shabbat-clock-view-panel"));
+  await tab.waitForFunction(() => customElements.get("shabbatx-clock-view-panel"));
   // Home Assistant can evaluate the bundle twice (extra module + panel module): it must survive that
   await tab.evaluate(() => import("/shabbat-clock.js?second-copy"));
   await tab.evaluate((name) => {
@@ -130,43 +130,43 @@ async function open(lang, element, size = { width: 1400, height: 900 }, extra = 
   return tab;
 }
 
-const PANEL = "document.querySelector('shabbat-clock-view-panel').shadowRoot";
+const PANEL = "document.querySelector('shabbatx-clock-view-panel').shadowRoot";
 const expandAll = async (page) => {
-  await page.evaluate(() => document.querySelector("shabbat-clock-view-panel").shadowRoot.querySelectorAll(".l-toggle").forEach((b) => b.click()));
+  await page.evaluate(() => document.querySelector("shabbatx-clock-view-panel").shadowRoot.querySelectorAll(".l-toggle").forEach((b) => b.click()));
   await page.waitForTimeout(200);
 };
 // the new settings page has three groups of three tabs
 const TAB_AT = { zones: [0, 0], devices: [0, 1], phones: [0, 2], away: [1, 0], checklist: [1, 1], display: [1, 2], users: [2, 0], general: [2, 1], diagnostics: [2, 2] };
 const goTab = async (page, name) => {
   const [group, sub] = TAB_AT[name];
-  await page.evaluate((g) => document.querySelector("shabbat-clock-settings-panel").shadowRoot.querySelectorAll(".groups .seg button")[g].click(), group);
+  await page.evaluate((g) => document.querySelector("shabbatx-clock-settings-panel").shadowRoot.querySelectorAll(".groups .seg button")[g].click(), group);
   await page.waitForTimeout(80);
-  await page.evaluate((n) => document.querySelector("shabbat-clock-settings-panel").shadowRoot.querySelectorAll(".subtabs button")[n].click(), sub);
+  await page.evaluate((n) => document.querySelector("shabbatx-clock-settings-panel").shadowRoot.querySelectorAll(".subtabs button")[n].click(), sub);
   await page.waitForTimeout(250);
 };
 
 // ---- the view page, Hebrew (right to left) and English
-let tab = await open("he", "shabbat-clock-view-panel");
+let tab = await open("he", "shabbatx-clock-view-panel");
 await tab.screenshot({ path: `${shots}view-he.png` });
-const cards = await tab.evaluate(() => document.querySelector("shabbat-clock-view-panel").shadowRoot.querySelectorAll(".l-card").length);
+const cards = await tab.evaluate(() => document.querySelector("shabbatx-clock-view-panel").shadowRoot.querySelectorAll(".l-card").length);
 check(cards === 5, "the view page shows every clock at once: 3 zones and 2 devices");
-check(await tab.evaluate(() => document.querySelector("shabbat-clock-view-panel").shadowRoot.querySelectorAll("shabbat-dial, shabbat-window-ring").length) === 0, "the dials are folded away until a card is opened");
-check(await tab.evaluate(() => document.querySelector("shabbat-clock-view-panel").shadowRoot.querySelectorAll(".l-strip").length) === 5, "every card shows a thin 24 hour strip instead");
-check(await tab.evaluate(() => [...document.querySelector("shabbat-clock-view-panel").shadowRoot.querySelectorAll(".l-sub")].every((e) => e.textContent.trim().length > 0)), "every card says in one sentence what it is doing");
+check(await tab.evaluate(() => document.querySelector("shabbatx-clock-view-panel").shadowRoot.querySelectorAll("shabbatx-dial, shabbatx-window-ring").length) === 0, "the dials are folded away until a card is opened");
+check(await tab.evaluate(() => document.querySelector("shabbatx-clock-view-panel").shadowRoot.querySelectorAll(".l-strip").length) === 5, "every card shows a thin 24 hour strip instead");
+check(await tab.evaluate(() => [...document.querySelector("shabbatx-clock-view-panel").shadowRoot.querySelectorAll(".l-sub")].every((e) => e.textContent.trim().length > 0)), "every card says in one sentence what it is doing");
 await expandAll(tab);
 await tab.screenshot({ path: `${shots}view-open-he.png`, fullPage: true });
-const rings = await tab.evaluate(() => document.querySelector("shabbat-clock-view-panel").shadowRoot.querySelectorAll("shabbat-window-ring").length);
-const dials = await tab.evaluate(() => document.querySelector("shabbat-clock-view-panel").shadowRoot.querySelectorAll("shabbat-dial").length);
+const rings = await tab.evaluate(() => document.querySelector("shabbatx-clock-view-panel").shadowRoot.querySelectorAll("shabbatx-window-ring").length);
+const dials = await tab.evaluate(() => document.querySelector("shabbatx-clock-view-panel").shadowRoot.querySelectorAll("shabbatx-dial").length);
 check(rings === 1 && dials === 4, "the air conditioner is drawn with arcs and the plain switch with pins");
-const arcs = await tab.evaluate(() => document.querySelector("shabbat-clock-view-panel").shadowRoot.querySelector("shabbat-window-ring").shadowRoot.querySelectorAll("path.win").length);
+const arcs = await tab.evaluate(() => document.querySelector("shabbatx-clock-view-panel").shadowRoot.querySelector("shabbatx-window-ring").shadowRoot.querySelectorAll("path.win").length);
 check(arcs === 3, "the air conditioner window is an arc on its ring");
-const dir = await tab.evaluate(() => document.querySelector("shabbat-clock-view-panel").dir);
+const dir = await tab.evaluate(() => document.querySelector("shabbatx-clock-view-panel").dir);
 check(dir === "rtl", "Hebrew sets right-to-left");
-const dialDir = await tab.evaluate(() => getComputedStyle(document.querySelector("shabbat-clock-view-panel").shadowRoot.querySelector("shabbat-dial").shadowRoot.querySelector("svg")).direction);
+const dialDir = await tab.evaluate(() => getComputedStyle(document.querySelector("shabbatx-clock-view-panel").shadowRoot.querySelector("shabbatx-dial").shadowRoot.querySelector("svg")).direction);
 check(dialDir === "ltr", "the dial itself never flips");
-const pressed = await tab.evaluate(() => document.querySelector("shabbat-clock-view-panel").shadowRoot.querySelector("shabbat-dial").shadowRoot.querySelectorAll(".pin-on").length);
+const pressed = await tab.evaluate(() => document.querySelector("shabbatx-clock-view-panel").shadowRoot.querySelector("shabbatx-dial").shadowRoot.querySelectorAll(".pin-on").length);
 check(pressed === 32, "the first clock has 32 pressed pins (17:00 to 01:00)");
-await tab.evaluate(() => document.querySelector("shabbat-clock-view-panel").shadowRoot.querySelector("input[name=item]").focus());
+await tab.evaluate(() => document.querySelector("shabbatx-clock-view-panel").shadowRoot.querySelector("input[name=item]").focus());
 await tab.keyboard.type("לקנות חלות");
 await tab.keyboard.press("Enter");
 await tab.waitForTimeout(150);
@@ -174,35 +174,35 @@ check(
   await tab.evaluate(() => window.calls.some((c) => c.type === "shabbat_clock/todo/add" && c.summary === "לקנות חלות")),
   "typing an item and pressing Enter adds it to the checklist",
 );
-await tab.evaluate(() => document.querySelector("shabbat-clock-view-panel").shadowRoot.querySelector(".l-card .l-icon").click());
+await tab.evaluate(() => document.querySelector("shabbatx-clock-view-panel").shadowRoot.querySelector(".l-card .l-icon").click());
 await tab.waitForTimeout(100);
-check(await tab.evaluate(() => location.pathname + location.search) === "/shabbat-clock-settings?edit=zone:main", "the pencil on a clock opens its editor (administrator)");
+check(await tab.evaluate(() => location.pathname + location.search) === "/shabbat-clock-settings-next?edit=zone:main", "the pencil on a clock opens its editor (administrator)");
 await tab.evaluate(() => history.pushState(null, "", "/he"));
-await tab.evaluate(() => document.querySelectorAll("shabbat-clock-view-panel")[0].shadowRoot.querySelectorAll(".l-card")[3].querySelector(".l-icon").click());
+await tab.evaluate(() => document.querySelectorAll("shabbatx-clock-view-panel")[0].shadowRoot.querySelectorAll(".l-card")[3].querySelector(".l-icon").click());
 await tab.waitForTimeout(100);
 check(await tab.evaluate(() => location.search) === "?edit=device:ac", "the pencil on a device opens the device editor");
-const locked = await tab.evaluate(() => document.querySelector("shabbat-clock-view-panel").shadowRoot.querySelector(".l-card .l-switch").disabled);
+const locked = await tab.evaluate(() => document.querySelector("shabbatx-clock-view-panel").shadowRoot.querySelector(".l-card .l-switch").disabled);
 check(locked, "after Shabbat has started the skip switch is locked");
 await tab.context().close();
 
-tab = await open("en", "shabbat-clock-view-panel", { width: 420, height: 800 }, { hasTouch: true, isMobile: true });
+tab = await open("en", "shabbatx-clock-view-panel", { width: 420, height: 800 }, { hasTouch: true, isMobile: true });
 await expandAll(tab);
 check(await tab.evaluate(() => {
-  const host = document.querySelector("shabbat-clock-view-panel");
+  const host = document.querySelector("shabbatx-clock-view-panel");
   return getComputedStyle(host).overflowY === "visible" && document.scrollingElement.scrollHeight > innerHeight;
 }), "the panel does not trap scrolling: the page around it scrolls");
 check(await tab.evaluate(() => {
-  const dial = document.querySelector("shabbat-clock-view-panel").shadowRoot.querySelector("shabbat-dial");
+  const dial = document.querySelector("shabbatx-clock-view-panel").shadowRoot.querySelector("shabbatx-dial");
   return getComputedStyle(dial.shadowRoot.querySelector("svg")).touchAction === "pan-y";
 }), "a read-only dial lets a finger scroll the page");
-await tab.evaluate(() => { document.querySelector("shabbat-clock-view-panel").narrow = true; });
+await tab.evaluate(() => { document.querySelector("shabbatx-clock-view-panel").narrow = true; });
 await tab.waitForTimeout(200);
-check(await tab.evaluate(() => !!document.querySelector("shabbat-clock-view-panel").shadowRoot.querySelector("button.menu")), "a phone gets the menu button");
-await tab.evaluate(() => { document.querySelector("shabbat-clock-view-panel").shadowRoot.querySelector("button.menu").click(); });
+check(await tab.evaluate(() => !!document.querySelector("shabbatx-clock-view-panel").shadowRoot.querySelector("button.menu")), "a phone gets the menu button");
+await tab.evaluate(() => { document.querySelector("shabbatx-clock-view-panel").shadowRoot.querySelector("button.menu").click(); });
 // A finger that lands on a clock, on one of its pins, must still be able to scroll the page:
 // no element between the touched pin and the document may forbid panning (touch-action: none).
 check(await tab.evaluate(() => {
-  const dial = document.querySelector("shabbat-clock-view-panel").shadowRoot.querySelector("shabbat-dial");
+  const dial = document.querySelector("shabbatx-clock-view-panel").shadowRoot.querySelector("shabbatx-dial");
   let node = dial.shadowRoot.querySelector("rect.pin-on, rect.pin-off");
   while (node) {
     if (node.nodeType === 1 && getComputedStyle(node).touchAction.includes("none")) return false;
@@ -213,9 +213,9 @@ check(await tab.evaluate(() => {
 await tab.context().close();
 
 // ---- every clock lists its time ranges beside the switch
-tab = await open("he", "shabbat-clock-view-panel");
+tab = await open("he", "shabbatx-clock-view-panel");
 await expandAll(tab);
-const lists = await tab.evaluate(() => [...document.querySelector("shabbat-clock-view-panel").shadowRoot.querySelectorAll(".l-card")].map((card) => [...card.querySelectorAll("ul.schedule li")].map((li) => li.innerText.replace(/\s+/g, " ").trim())));
+const lists = await tab.evaluate(() => [...document.querySelector("shabbatx-clock-view-panel").shadowRoot.querySelectorAll(".l-card")].map((card) => [...card.querySelectorAll("ul.schedule li")].map((li) => li.innerText.replace(/\s+/g, " ").trim())));
 check(lists[0].length === 1 && lists[0][0].includes("17:00") && lists[0][0].includes("01:00"), "a light zone lists its range: " + JSON.stringify(lists[0]));
 check(lists[2][0].includes("דלוק כל השבת"), "an always-on zone says so: " + JSON.stringify(lists[2]));
 check(lists[3].length === 3 && lists[3][0].includes("11:00") && lists[3][0].includes("cool 21° medium"), "the air conditioner lists its three windows with the settings: " + JSON.stringify(lists[3]));
@@ -225,10 +225,10 @@ await tab.context().close();
 
 // ---- the list reads the same, and stays readable, in both languages on a phone
 for (const [lang, ui] of [["he", "he"], ["en", "en"]]) {
-  const narrow = await open(lang, "shabbat-clock-view-panel", { width: 360, height: 800 }, { hasTouch: true, isMobile: true }, `?ui=${ui}`);
+  const narrow = await open(lang, "shabbatx-clock-view-panel", { width: 360, height: 800 }, { hasTouch: true, isMobile: true }, `?ui=${ui}`);
   await expandAll(narrow);
   const report = await narrow.evaluate(() => {
-    const card = [...document.querySelector("shabbat-clock-view-panel").shadowRoot.querySelectorAll(".l-card")][3];
+    const card = [...document.querySelector("shabbatx-clock-view-panel").shadowRoot.querySelectorAll(".l-card")][3];
     const rows = [...card.querySelectorAll("ul.schedule li")];
     return {
       count: rows.length,
@@ -243,7 +243,7 @@ for (const [lang, ui] of [["he", "he"], ["en", "en"]]) {
       adjacent: rows.every((li) => {
         const a = li.querySelector(".range").getBoundingClientRect();
         const b = li.querySelector(".what bdi").getBoundingClientRect();
-        const gap = document.querySelector("shabbat-clock-view-panel").dir === "rtl" ? a.left - b.right : b.left - a.right;
+        const gap = document.querySelector("shabbatx-clock-view-panel").dir === "rtl" ? a.left - b.right : b.left - a.right;
         return gap >= 0 && gap < 24;
       }),
       width: card.querySelector("ul.schedule").getBoundingClientRect().width,
@@ -255,47 +255,47 @@ for (const [lang, ui] of [["he", "he"], ["en", "en"]]) {
 }
 
 // ---- the times of Shabbat or the holiday are on the page
-tab = await open("he", "shabbat-clock-view-panel");
-const times = await tab.evaluate(() => document.querySelector("shabbat-clock-view-panel").shadowRoot.querySelector(".l-hero")?.innerText ?? "");
+tab = await open("he", "shabbatx-clock-view-panel");
+const times = await tab.evaluate(() => document.querySelector("shabbatx-clock-view-panel").shadowRoot.querySelector(".l-hero")?.innerText ?? "");
 check(times.includes("שבת") && times.includes("חיי שרה") && times.includes("16:35") && times.includes("17:29") && times.includes("י״ט בחשוון") && times.includes("כ״א בחשוון"), "the times card shows Shabbat, the portion, entry 16:35 and exit 17:29, each with its Hebrew date: " + JSON.stringify(times.replace(/\n/g, " | ")));
 await tab.context().close();
-tab = await open("he", "shabbat-clock-view-panel", undefined, {}, "?holiday=סוכות&kiosk=1");
-const holiday = await tab.evaluate(() => document.querySelector("shabbat-clock-view-panel").shadowRoot.querySelector(".l-hero .l-kicker")?.textContent ?? "");
+tab = await open("he", "shabbatx-clock-view-panel", undefined, {}, "?holiday=סוכות&kiosk=1");
+const holiday = await tab.evaluate(() => document.querySelector("shabbatx-clock-view-panel").shadowRoot.querySelector(".l-hero .l-kicker")?.textContent ?? "");
 check(holiday.includes("סוכות") && !holiday.includes("חיי שרה"), "on a holiday the card names the holiday");
 await tab.context().close();
 
 // ---- arranging the clocks right on the page
-tab = await open("he", "shabbat-clock-view-panel");
-const keys = () => tab.evaluate(() => [...document.querySelector("shabbat-clock-view-panel").shadowRoot.querySelectorAll(".slot")].map((s) => s.dataset.key));
+tab = await open("he", "shabbatx-clock-view-panel");
+const keys = () => tab.evaluate(() => [...document.querySelector("shabbatx-clock-view-panel").shadowRoot.querySelectorAll(".slot")].map((s) => s.dataset.key));
 check(JSON.stringify(await keys()) === JSON.stringify(["zone:main", "zone:balcony", "zone:hall", "device:ac", "device:plug"]), "the clocks follow the saved order");
-await tab.evaluate(() => [...document.querySelector("shabbat-clock-view-panel").shadowRoot.querySelectorAll(".l-bar button")].find((b) => b.textContent.includes("↕")).click());
+await tab.evaluate(() => [...document.querySelector("shabbatx-clock-view-panel").shadowRoot.querySelectorAll(".l-bar button")].find((b) => b.textContent.includes("↕")).click());
 await tab.waitForTimeout(150);
-check(await tab.evaluate(() => document.querySelector("shabbat-clock-view-panel").shadowRoot.querySelectorAll(".arrange").length) === 5, "arranging puts a strip with arrows and Shown / Hidden on every clock");
+check(await tab.evaluate(() => document.querySelector("shabbatx-clock-view-panel").shadowRoot.querySelectorAll(".arrange").length) === 5, "arranging puts a strip with arrows and Shown / Hidden on every clock");
 await tab.screenshot({ path: `${shots}view-arrange-he.png` });
-await tab.evaluate(() => document.querySelector("shabbat-clock-view-panel").shadowRoot.querySelectorAll(".slot")[1].querySelectorAll(".arrange .move")[0].click());
+await tab.evaluate(() => document.querySelector("shabbatx-clock-view-panel").shadowRoot.querySelectorAll(".slot")[1].querySelectorAll(".arrange .move")[0].click());
 await tab.waitForTimeout(100);
 check(await tab.evaluate(() => window.calls.some((c) => c.type === "shabbat_clock/order/set" && c.order[0] === "zone:balcony" && c.order[1] === "zone:main")), "an arrow moves the clock earlier and saves the order");
-await tab.evaluate(() => document.querySelector("shabbat-clock-view-panel").shadowRoot.querySelectorAll(".slot")[2].querySelectorAll(".arrange .seg button")[1].click());
+await tab.evaluate(() => document.querySelector("shabbatx-clock-view-panel").shadowRoot.querySelectorAll(".slot")[2].querySelectorAll(".arrange .seg button")[1].click());
 await tab.waitForTimeout(100);
 check(await tab.evaluate(() => window.calls.some((c) => c.type === "shabbat_clock/visibility/set" && JSON.stringify(c.hidden) === '["zone:hall"]')), "Hidden saves which clocks the page leaves out");
 await tab.context().close();
 
 // ---- hidden clocks are not drawn
-tab = await open("he", "shabbat-clock-view-panel", undefined, {}, "?hide=zone:hall,device:plug");
-check(JSON.stringify(await tab.evaluate(() => [...document.querySelector("shabbat-clock-view-panel").shadowRoot.querySelectorAll(".slot")].map((s) => s.dataset.key))) === JSON.stringify(["zone:main", "zone:balcony", "device:ac"]), "hidden clocks are left out of the page");
+tab = await open("he", "shabbatx-clock-view-panel", undefined, {}, "?hide=zone:hall,device:plug");
+check(JSON.stringify(await tab.evaluate(() => [...document.querySelector("shabbatx-clock-view-panel").shadowRoot.querySelectorAll(".slot")].map((s) => s.dataset.key))) === JSON.stringify(["zone:main", "zone:balcony", "device:ac"]), "hidden clocks are left out of the page");
 await tab.context().close();
 
 // ---- language is per person: Home Assistant profile in English, Shabbat Clock in Hebrew
-tab = await open("en", "shabbat-clock-view-panel", undefined, {}, "?ui=he");
+tab = await open("en", "shabbatx-clock-view-panel", undefined, {}, "?ui=he");
 await tab.waitForTimeout(500);
 check(await tab.evaluate(() => {
-  const host = document.querySelector("shabbat-clock-view-panel");
+  const host = document.querySelector("shabbatx-clock-view-panel");
   return host.dir === "rtl" && host.shadowRoot.querySelector(".l-bar h1").textContent.includes("שעון שבת");
 }), "a person who chose Hebrew here gets Hebrew although their Home Assistant profile is English");
-const hebrewTimes = await tab.evaluate(() => document.querySelector("shabbat-clock-view-panel").shadowRoot.querySelector(".l-hero").innerText);
+const hebrewTimes = await tab.evaluate(() => document.querySelector("shabbatx-clock-view-panel").shadowRoot.querySelector(".l-hero").innerText);
 check(/י״ט בחשוון/.test(hebrewTimes) && !/Heshvan/.test(hebrewTimes) && /יום שישי/.test(hebrewTimes), "and the dates and weekdays are in Hebrew too, not in the profile language");
 await tab.evaluate(() => {
-  const select = document.querySelector("shabbat-clock-view-panel").shadowRoot.querySelector("label.lang select");
+  const select = document.querySelector("shabbatx-clock-view-panel").shadowRoot.querySelector("label.lang select");
   select.value = "en";
   select.dispatchEvent(new Event("change"));
 });
@@ -304,47 +304,47 @@ check(await tab.evaluate(() => window.calls.some((c) => c.type === "shabbat_cloc
 await tab.context().close();
 
 // ---- a member cannot open the editor
-tab = await open("he", "shabbat-clock-view-panel", undefined, {}, "?role=member");
-check(await tab.evaluate(() => location.pathname === "/he" && !document.querySelector("shabbat-clock-view-panel").shadowRoot.querySelector(".l-icon")), "a member does not get the edit button");
+tab = await open("he", "shabbatx-clock-view-panel", undefined, {}, "?role=member");
+check(await tab.evaluate(() => location.pathname === "/he" && !document.querySelector("shabbatx-clock-view-panel").shadowRoot.querySelector(".l-icon")), "a member does not get the edit button");
 await tab.context().close();
 
 // ---- the settings page opens straight on the clock that was double clicked
-tab = await open("he", "shabbat-clock-settings-panel", undefined, {}, "?edit=device:ac");
+tab = await open("he", "shabbatx-clock-settings-panel", undefined, {}, "?edit=device:ac");
 await tab.waitForTimeout(600);
 check(await tab.evaluate(() => {
-  const devices = document.querySelector("shabbat-clock-settings-panel").shadowRoot.querySelector("shabbat-tab-devices");
+  const devices = document.querySelector("shabbatx-clock-settings-panel").shadowRoot.querySelector("shabbatx-tab-devices");
   return devices?.shadowRoot.querySelector(".card input")?.value === "מזגן סלון";
 }), "the settings page opens the device that was double clicked");
 await tab.context().close();
-tab = await open("he", "shabbat-clock-settings-panel", undefined, {}, "?edit=zone:balcony");
+tab = await open("he", "shabbatx-clock-settings-panel", undefined, {}, "?edit=zone:balcony");
 await tab.waitForTimeout(600);
 check(await tab.evaluate(() => {
-  const zones = document.querySelector("shabbat-clock-settings-panel").shadowRoot.querySelector("shabbat-tab-zones");
+  const zones = document.querySelector("shabbatx-clock-settings-panel").shadowRoot.querySelector("shabbatx-tab-zones");
   return zones?.shadowRoot.querySelector(".card input")?.value === "מרפסת";
 }), "and the zone that was double clicked");
 await tab.context().close();
 
 // ---- the settings page
-tab = await open("he", "shabbat-clock-settings-panel");
+tab = await open("he", "shabbatx-clock-settings-panel");
 await tab.screenshot({ path: `${shots}settings-zones-he.png` });
 const reach = (selector) => tab.evaluate((sel) => {
-  const root = document.querySelector("shabbat-clock-settings-panel").shadowRoot;
+  const root = document.querySelector("shabbatx-clock-settings-panel").shadowRoot;
   return sel(root);
 }, selector);
 // open a zone and paint on the editable dial
 await tab.evaluate(() => {
-  const tabEl = document.querySelector("shabbat-clock-settings-panel").shadowRoot.querySelector("shabbat-tab-zones");
+  const tabEl = document.querySelector("shabbatx-clock-settings-panel").shadowRoot.querySelector("shabbatx-tab-zones");
   tabEl.shadowRoot.querySelector("ul.pick li").click();
 });
 await tab.waitForTimeout(300);
 const dialBox = await tab.evaluate(() => {
-  const zones = document.querySelector("shabbat-clock-settings-panel").shadowRoot.querySelector("shabbat-tab-zones");
-  const svg = zones.shadowRoot.querySelector("shabbat-dial").shadowRoot.querySelector("svg");
+  const zones = document.querySelector("shabbatx-clock-settings-panel").shadowRoot.querySelector("shabbatx-tab-zones");
+  const svg = zones.shadowRoot.querySelector("shabbatx-dial").shadowRoot.querySelector("svg");
   const r = svg.getBoundingClientRect();
   return { x: r.left, y: r.top, w: r.width, h: r.height };
 });
 const cx = dialBox.x + dialBox.w / 2, cy = dialBox.y + dialBox.h / 2, rad = dialBox.w * 0.33;
-const before = await tab.evaluate(() => document.querySelector("shabbat-clock-settings-panel").shadowRoot.querySelector("shabbat-tab-zones").shadowRoot.querySelector("shabbat-dial").shadowRoot.querySelectorAll(".pin-on").length);
+const before = await tab.evaluate(() => document.querySelector("shabbatx-clock-settings-panel").shadowRoot.querySelector("shabbatx-tab-zones").shadowRoot.querySelector("shabbatx-dial").shadowRoot.querySelectorAll(".pin-on").length);
 // drag a quarter circle starting at 06:00 (right side) down to 12:00 (bottom): 24 pins
 await tab.mouse.move(cx + rad, cy);
 await tab.mouse.down();
@@ -353,40 +353,40 @@ for (let step = 0; step <= 12; step++) {
   await tab.mouse.move(cx + rad * Math.cos(a), cy + rad * Math.sin(a));
 }
 await tab.mouse.up();
-const after = await tab.evaluate(() => document.querySelector("shabbat-clock-settings-panel").shadowRoot.querySelector("shabbat-tab-zones").shadowRoot.querySelector("shabbat-dial").shadowRoot.querySelectorAll(".pin-on").length);
+const after = await tab.evaluate(() => document.querySelector("shabbatx-clock-settings-panel").shadowRoot.querySelector("shabbatx-tab-zones").shadowRoot.querySelector("shabbatx-dial").shadowRoot.querySelectorAll(".pin-on").length);
 check(after - before >= 22 && after - before <= 26, `dragging across a quarter of the dial presses about 24 pins (${before} -> ${after})`);
 await tab.screenshot({ path: `${shots}settings-zones-edit-he.png` });
 
-check(await tab.evaluate(() => document.querySelector("shabbat-clock-settings-panel").shadowRoot.querySelectorAll(".groups .seg button").length) === 3, "the nine tabs sit in three groups");
+check(await tab.evaluate(() => document.querySelector("shabbatx-clock-settings-panel").shadowRoot.querySelectorAll(".groups .seg button").length) === 3, "the nine tabs sit in three groups");
 for (const name of ["display", "phones", "devices", "away", "checklist", "users", "general", "diagnostics"]) {
   await goTab(tab, name);
   if (name === "devices") {
-    await tab.evaluate(() => document.querySelector("shabbat-clock-settings-panel").shadowRoot.querySelector("shabbat-tab-devices").shadowRoot.querySelector("ul.pick li").click());
+    await tab.evaluate(() => document.querySelector("shabbatx-clock-settings-panel").shadowRoot.querySelector("shabbatx-tab-devices").shadowRoot.querySelector("ul.pick li").click());
     await tab.waitForTimeout(250);
   }
   await tab.screenshot({ path: `${shots}settings-${name}-he.png` });
 }
 // ---- on / off is a visible two-way toggle, not a tick box
-const toggled = await open("he", "shabbat-clock-settings-panel", undefined, {}, "?edit=device:plug");
+const toggled = await open("he", "shabbatx-clock-settings-panel", undefined, {}, "?edit=device:plug");
 await toggled.waitForTimeout(600);
 const seg = () => toggled.evaluate(() => {
-  const devices = document.querySelector("shabbat-clock-settings-panel").shadowRoot.querySelector("shabbat-tab-devices");
+  const devices = document.querySelector("shabbatx-clock-settings-panel").shadowRoot.querySelector("shabbatx-tab-devices");
   const group = [...devices.shadowRoot.querySelectorAll(".seg")].find((g) => g.querySelector("button").textContent.trim() === "דלוק");
   return group ? [...group.querySelectorAll("button")].map((b) => [b.textContent.trim(), b.getAttribute("aria-checked")]) : null;
 });
 const segBefore = await seg();
 check(segBefore && segBefore.length === 2 && segBefore[0][0] === "דלוק" && segBefore[1][0] === "כבוי" && segBefore[0][1] === "true", "an On / Off toggle with both words shown, On chosen");
-await toggled.evaluate(() => document.querySelector("shabbat-clock-settings-panel").shadowRoot.querySelector("shabbat-tab-devices").shadowRoot.querySelectorAll(".seg")[1].querySelectorAll("button")[1].click());
+await toggled.evaluate(() => document.querySelector("shabbatx-clock-settings-panel").shadowRoot.querySelector("shabbatx-tab-devices").shadowRoot.querySelectorAll(".seg")[1].querySelectorAll("button")[1].click());
 await toggled.waitForTimeout(150);
 const segAfter = await seg();
 check(segAfter && segAfter[1][1] === "true" && segAfter[0][1] === "false", "pressing Off switches the toggle to Off");
 await toggled.screenshot({ path: `${shots}settings-device-toggle-he.png` });
 // ---- an appliance cycle: switching to it shows its form, and saving needs the acknowledgement
 const inDevices = (fn) => toggled.evaluate(fn);
-await inDevices(() => [...document.querySelector("shabbat-clock-settings-panel").shadowRoot.querySelector("shabbat-tab-devices").shadowRoot.querySelectorAll("button")].find((b) => b.textContent.includes("להשתמש כמחזור מכשיר")).click());
+await inDevices(() => [...document.querySelector("shabbatx-clock-settings-panel").shadowRoot.querySelector("shabbatx-tab-devices").shadowRoot.querySelectorAll("button")].find((b) => b.textContent.includes("להשתמש כמחזור מכשיר")).click());
 await toggled.waitForTimeout(250);
 const cycleForm = await inDevices(() => {
-  const root = document.querySelector("shabbat-clock-settings-panel").shadowRoot.querySelector("shabbat-tab-devices").shadowRoot;
+  const root = document.querySelector("shabbatx-clock-settings-panel").shadowRoot.querySelector("shabbatx-tab-devices").shadowRoot;
   const titles = [...root.querySelectorAll("h3")].map((h) => h.textContent.trim());
   const save = [...root.querySelectorAll("button.primary")][0];
   return { titles, saveDisabled: save ? save.disabled : null };
@@ -397,7 +397,7 @@ await toggled.context().close();
 
 // ---- the "pause during Shabbat" list: add with search, remove
 await goTab(tab, "general");
-const list = () => tab.evaluateHandle(() => document.querySelector("shabbat-clock-settings-panel").shadowRoot.querySelector("shabbat-tab-general").shadowRoot.querySelector("shabbat-entity-list"));
+const list = () => tab.evaluateHandle(() => document.querySelector("shabbatx-clock-settings-panel").shadowRoot.querySelector("shabbatx-tab-general").shadowRoot.querySelector("shabbatx-entity-list"));
 const inList = async (fn, arg) => (await list()).evaluate(fn, arg);
 await inList((el) => el.shadowRoot.querySelector("button:not(.remove)").click());
 await tab.waitForTimeout(100);
@@ -412,7 +412,7 @@ await tab.screenshot({ path: `${shots}settings-general-he.png` });
 await tab.context().close();
 
 // ---- long translations must not push anything out of a phone screen
-for (const element of ["shabbat-clock-view-panel", "shabbat-clock-settings-panel"]) {
+for (const element of ["shabbatx-clock-view-panel", "shabbatx-clock-settings-panel"]) {
   const long = await open("xa", element, { width: 360, height: 800 }, { hasTouch: true, isMobile: true });
   const tabs = element.includes("settings") ? 9 : 1;
   for (let n = 0; n < tabs; n++) {
@@ -446,7 +446,7 @@ for (const element of ["shabbat-clock-view-panel", "shabbat-clock-settings-panel
 }
 
 // ---- a viewer must not get the settings page content
-const viewerTab = await open("en", "shabbat-clock-settings-panel");
+const viewerTab = await open("en", "shabbatx-clock-settings-panel");
 await viewerTab.evaluate(() => { window.snapshot.role = "viewer"; });
 await viewerTab.context().close();
 
