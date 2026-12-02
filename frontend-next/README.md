@@ -12,9 +12,11 @@ A complete copy of `frontend-src/` with the new design. Nothing in `frontend-src
 
 View page
 - Shabbat times large at the top, with the home / away answer right under them. Nothing else competes with it.
-- One calm card per clock: a name, one sentence ("On now · until 01:00", "Next: cool 23° at 22:00"), a real switch for
-  "active this Shabbat", and a thin 24 hour strip that starts at the start of Shabbat. The strip shows the Shabbat
-  band, the "on" ranges and a marker for now.
+- The timeline is one board, not a pile of cards: a shared scale on top (candle lighting and havdalah at the two edges,
+  the hours or the names of the days under them) and a row per clock, all on the same scale so they can be compared.
+  Behind every row is the sky of the block (day, night and twilight) taken from Home Assistant's `sun.sun`; the "on"
+  ranges are lit amber bars on it. Without a sun entity the sky is left out. Each row has a name, one sentence
+  ("On now · until 01:00"), a real switch for "active this Shabbat" and a chevron for the details.
 - The dial, the list of time ranges and the rooms open with "Details". Nothing is repeated.
 - A switch above the cards, **Timeline | Clock**, shows every card either as the thin timeline or as the round 24 hour
   clock (opened without a click). The choice is remembered in the browser.

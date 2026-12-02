@@ -4,7 +4,7 @@ import { property, state } from "lit/decorators.js";
 import type { DeviceView, State, ZoneView } from "./api.ts";
 import { ShabbatBase } from "./base.ts";
 import { minuteOfDay, parseHHMM, rangesToPins } from "./dial-logic.ts";
-import { buildTimeline, dayParts, hourTicks, isMultiDay, percent, stripSegments, type StripRange } from "./strip.ts";
+import { buildTimeline, dayParts, hourTicks, isMultiDay, percent, skyStops, stripSegments, type StripRange, type Timeline } from "./strip.ts";
 import { t } from "./i18n.ts";
 import { cycleStatus } from "./cycle-editor.ts";
 import { adapterOf, describeSettings } from "./device-fields.ts";
@@ -174,9 +174,7 @@ export class ShabbatClockView extends ShabbatBase {
         display: flex;
         flex-direction: column;
         gap: 12px;
-        padding: 20px;
-        border-radius: 20px;
-        background: var(--sc-soft);
+        padding: 4px 4px 8px;
       }
       .l-kicker {
         display: flex;
@@ -197,9 +195,10 @@ export class ShabbatClockView extends ShabbatBase {
         min-width: 0;
       }
       .l-time strong {
-        font-size: 1.6em;
-        font-weight: 600;
+        font-size: 1.9em;
+        font-weight: 300;
         line-height: 1.2;
+        font-variant-numeric: tabular-nums;
       }
       .l-who {
         display: flex;
@@ -329,17 +328,121 @@ export class ShabbatClockView extends ShabbatBase {
       }
       .l-seg {
         position: absolute;
-        top: 0;
-        bottom: 0;
-        background: var(--sc-accent);
+        top: 2px;
+        bottom: 2px;
+        border-radius: 999px;
+        background: var(--sc-lit);
+        box-shadow: 0 0 8px color-mix(in srgb, var(--sc-lit) 65%, transparent);
       }
       .l-now {
         position: absolute;
-        top: -2px;
-        bottom: -2px;
+        top: -3px;
+        bottom: -3px;
         width: 2px;
         margin-inline-start: -1px;
-        background: var(--primary-text-color);
+        background: #fff;
+        box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5);
+      }
+
+      /* the board: every clock is a row on the same scale, so they can be compared */
+      .l-board {
+        border: 1px solid var(--sc-line);
+        border-radius: var(--sc-radius);
+        background: var(--card-background-color, #fff);
+        overflow: hidden;
+      }
+      .l-axis,
+      .l-board .l-card {
+        display: grid;
+        grid-template-columns: minmax(230px, 320px) minmax(0, 1fr) 36px;
+        column-gap: 20px;
+      }
+      .l-axis {
+        padding: 12px 16px 6px;
+      }
+      .l-axis-scale {
+        position: relative;
+        height: 2.7em;
+      }
+      .l-edge {
+        position: absolute;
+        top: 0;
+        font-size: 0.85em;
+        font-weight: 600;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+      }
+      .l-axis .l-ticks {
+        position: absolute;
+        top: 1.5em;
+        inset-inline: 0;
+        margin: 0;
+      }
+      .l-board .slot {
+        border-top: 1px solid var(--sc-line);
+      }
+      .l-board .l-card {
+        align-items: center;
+        gap: 6px 20px;
+        padding: 12px 16px;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+      }
+      .l-board .l-head {
+        grid-column: 1;
+      }
+      .l-board .l-strip {
+        grid-column: 2;
+        grid-row: 1;
+      }
+      /* the chevron sits at the end of the row; the words are for the narrow layout */
+      :host .l-board .l-toggle {
+        grid-column: 3;
+        grid-row: 1;
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        margin: 0;
+        justify-content: center;
+      }
+      .l-board .l-toggle-text {
+        display: none;
+      }
+      .l-board .l-body {
+        grid-column: 1 / -1;
+      }
+      .l-board .l-track {
+        height: 18px;
+      }
+      .l-board .l-sep {
+        background: rgba(255, 255, 255, 0.18);
+      }
+      .l-board .arrange {
+        padding: 8px 16px 0;
+      }
+      @media (max-width: 720px) {
+        .l-axis,
+        .l-board .l-card {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        :host .l-board .l-toggle {
+          grid-column: 1;
+          grid-row: auto;
+          width: auto;
+          height: auto;
+          padding: 2px 6px;
+        }
+        .l-board .l-toggle-text {
+          display: inline;
+        }
+        .l-axis-pad {
+          display: none;
+        }
+        .l-board .l-strip {
+          grid-column: 1;
+          grid-row: auto;
+        }
       }
       .l-sep {
         position: absolute;
@@ -674,7 +777,7 @@ export class ShabbatClockView extends ShabbatBase {
   }
 
   /** The weekday names under a block of several days. */
-  private dayLabels(origin: number, line: ReturnType<typeof buildTimeline>) {
+  private dayLabels(origin: number, line: Timeline) {
     const format = new Intl.DateTimeFormat(this.uiLanguage, { weekday: "short", timeZone: this.zone });
     return dayParts(line)
       .filter((part) => part.to - part.from >= 180) // a sliver of a day has no room for its name
@@ -684,20 +787,54 @@ export class ShabbatClockView extends ShabbatBase {
       }));
   }
 
+  /** The sky of the block from Home Assistant's sun: day, night and the twilight between. "" when it is not known. */
+  private sky(line: Timeline): string {
+    const sun = this.hass.states["sun.sun"]?.attributes;
+    if (!sun?.next_rising || !sun?.next_setting) return "";
+    const rise = minuteOfDay(new Date(sun.next_rising), this.zone);
+    const set = minuteOfDay(new Date(sun.next_setting), this.zone);
+    const colour = { night: "var(--sc-night)", day: "var(--sc-day)" };
+    const stops = skyStops(line, rise, set).map((s) => `${colour[s.tone]} ${s.at.toFixed(2)}%`);
+    return `linear-gradient(${this.dir === "rtl" ? "to left" : "to right"}, ${stops.join(", ")})`;
+  }
+
   /**
-   * The thin timeline: the block as a band, the "on" ranges repeated on every day of it, a line
-   * at each midnight and a marker for now. A holiday of two days is simply a longer strip.
+   * One shared scale for every row: when Shabbat starts and ends at the two edges, and under
+   * them the hours (one night) or the names of the days (a holiday of several days).
+   */
+  private axis() {
+    const block = this.block();
+    if (!block) return nothing;
+    const { line } = block;
+    const origin = block.entryMs - line.entry * 60000;
+    const hour = new Intl.DateTimeFormat(this.uiLanguage, { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: this.zone });
+    const multi = isMultiDay(line);
+    const labels = multi ? this.dayLabels(origin, line) : hourTicks(line);
+    return html`<div class="l-axis" aria-hidden="true">
+      <div class="l-axis-pad"></div>
+      <div class="l-axis-scale">
+        <span class="l-edge" style="inset-inline-start:${percent(line, line.entry)}%">${t("view.candles")} ${hour.format(new Date(block.entryMs))}</span>
+        <span class="l-edge end" style="inset-inline-end:${100 - percent(line, line.exit)}%">${t("view.havdalah")} ${hour.format(new Date(block.entryMs + block.lasts * 60000))}</span>
+        <div class="l-ticks">
+          ${labels.map((tick) => html`<span class=${multi ? "c" : ""} style="inset-inline-start:${tick.at}%">${tick.label}</span>`)}
+        </div>
+      </div>
+    </div>`;
+  }
+
+  /**
+   * The thin timeline of one clock: the "on" ranges, repeated on every day of the block, lit on
+   * the sky; a line at each midnight and a marker for now. A holiday of two days is a longer strip.
    */
   private strip(ranges: StripRange[]) {
     const block = this.block();
     const line = block?.line ?? buildTimeline(null, null);
     const origin = block ? block.entryMs - line.entry * 60000 : 0;
     const nowRel = block ? (new Date(this.snapshot!.now).getTime() - origin) / 60000 : -1;
-    const multi = isMultiDay(line);
-    const labels = !block ? [] : multi ? this.dayLabels(origin, line) : hourTicks(line);
+    const sky = block ? this.sky(line) : "";
     return html`<div class="l-strip" aria-hidden="true">
-      <div class="l-track">
-        ${block
+      <div class="l-track" style=${sky ? `background:${sky}` : ""}>
+        ${block && !sky
           ? html`<span class="l-band" style="inset-inline-start:${percent(line, line.entry)}%;width:${percent(line, line.exit) - percent(line, line.entry)}%"></span>`
           : nothing}
         ${stripSegments(ranges, line).map(
@@ -709,9 +846,6 @@ export class ShabbatClockView extends ShabbatBase {
         ${block && nowRel >= line.entry && nowRel <= line.exit
           ? html`<span class="l-now" style="inset-inline-start:${percent(line, nowRel)}%"></span>`
           : nothing}
-      </div>
-      <div class="l-ticks">
-        ${labels.map((tick) => html`<span class=${multi ? "c" : ""} style="inset-inline-start:${tick.at}%">${tick.label}</span>`)}
       </div>
     </div>`;
   }
@@ -760,8 +894,10 @@ export class ShabbatClockView extends ShabbatBase {
         </span>
       </div>
       ${clock ? html`<div class="l-clock">${options.visual}</div>` : this.strip(options.ranges)}
-      <button class="l-toggle" aria-expanded=${open} @click=${() => this.toggleOpen(options.key)}>
-        ${open ? t("ui.less") : t("ui.details")} <span aria-hidden="true">${open ? "▴" : "▾"}</span>
+      <button class="l-toggle" aria-expanded=${open} title=${open ? t("ui.less") : t("ui.details")}
+        aria-label=${open ? t("ui.less") : t("ui.details")} @click=${() => this.toggleOpen(options.key)}>
+        <span class="l-toggle-text">${open ? t("ui.less") : t("ui.details")}</span>
+        <span class="l-chev" aria-hidden="true">${open ? "▴" : "▾"}</span>
       </button>
       ${open ? html`<div class="l-body">${clock ? nothing : options.visual}${options.body}</div>` : nothing}
     </div>`;
@@ -930,10 +1066,10 @@ export class ShabbatClockView extends ShabbatBase {
       ${snap.status.dry_run ? html`<div class="l-dry">${t("view.dry_run")}</div>` : nothing}
       ${this.hero()}
       <div class="l-tools">${this.drawingSwitch()}</div>
-      <div class="l-grid">
-        ${this.clocks()}
-        ${snap.order.length === 0 ? html`<div class="card muted">${t("view.no_zones")}</div>` : nothing}
-      </div>
+      ${this.drawing === "timeline"
+        ? html`<div class="l-board">${this.axis()}${this.clocks()}</div>`
+        : html`<div class="l-grid">${this.clocks()}</div>`}
+      ${snap.order.length === 0 ? html`<div class="card muted">${t("view.no_zones")}</div>` : nothing}
       ${this.kiosk ? nothing : this.checklist()}
     </div>`;
   }

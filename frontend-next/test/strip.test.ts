@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildTimeline, dayParts, hourTicks, isMultiDay, percent, stripSegments } from "../src/strip.ts";
+import { buildTimeline, dayParts, hourTicks, isMultiDay, percent, skyStops, stripSegments } from "../src/strip.ts";
 
 const near = (actual: number, expected: number): void =>
   assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} is not ${expected}`);
@@ -71,4 +71,28 @@ test("positions stay inside the strip and the hour labels are every six hours", 
   assert.equal(percent(shabbat, -10), 0);
   assert.equal(percent(shabbat, 99999), 100);
   assert.deepEqual(hourTicks(shabbat).map((t) => t.label), ["16", "22", "04", "10", "16"]);
+});
+
+test("the sky of a Shabbat is dusk, night, dawn, day and dusk again", () => {
+  // sunrise 06:20, sunset 16:53: Friday 16:00 is still day
+  const stops = skyStops(shabbat, 6 * H + 20, 16 * H + 53);
+  assert.equal(stops[0].tone, "day");
+  assert.deepEqual([...new Set(stops.map((s) => s.tone))], ["day", "night"]);
+  const changes = stops.filter((s, i) => i > 0 && s.tone !== stops[i - 1].tone);
+  assert.equal(changes.length, 3); // sunset, sunrise, sunset
+  // the first change is the Friday sunset, 53 minutes after the strip starts
+  near(changes[0].at, ((53 + 20) / shabbat.total) * 100);
+});
+
+test("a strip that starts at night starts with the night tone, and the stops stay in order", () => {
+  const night = skyStops(buildTimeline(20 * H, 30 * H), 6 * H, 17 * H);
+  assert.equal(night[0].tone, "night");
+  for (let i = 1; i < night.length; i++) assert.ok(night[i].at >= night[i - 1].at);
+  assert.equal(night.at(-1)!.at, 100);
+});
+
+test("a holiday has a sunrise and a sunset for each of its days", () => {
+  const stops = skyStops(holiday, 6 * H + 20, 16 * H + 53);
+  const changes = stops.filter((s, i) => i > 0 && s.tone !== stops[i - 1].tone);
+  assert.equal(changes.length, 4); // it starts at night after sunset: sunrise, sunset, sunrise, sunset
 });

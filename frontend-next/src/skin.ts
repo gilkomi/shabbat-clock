@@ -13,6 +13,10 @@ export const lightSkin = (host: string) =>
     --sc-accent: var(--primary-color, #03a9f4);
     --sc-on: var(--success-color, #43a047);
     --sc-radius: 16px;
+    /* the sky behind the timeline, and the lamps lit on it */
+    --sc-night: #1f2853;
+    --sc-day: color-mix(in srgb, #6ea8d8 45%, var(--card-background-color, #fff));
+    --sc-lit: #f4b13e;
   }
   ${host} .card {
     box-shadow: none;

@@ -19,7 +19,8 @@ const snapshot = ${JSON.stringify({ ...snapshot(), role, ui_language: ui, hidden
 if (${days}) snapshot.cycle.exit_at = new Date(Date.parse(snapshot.cycle.entry_at) + (${days} * 24 * 60 + 54) * 60000).toISOString();
 const hass = {
   language: "${lang}", config: { time_zone: "Asia/Jerusalem" },
-  states: { "light.kitchen": { state: "on", attributes: { friendly_name: "Kitchen" } },
+  states: { "sun.sun": { state: "below_horizon", attributes: { next_rising: "2026-10-31T04:20:00+00:00", next_setting: "2026-10-30T14:53:00+00:00" } },
+            "light.kitchen": { state: "on", attributes: { friendly_name: "Kitchen" } },
             "climate.salon": { state: "cool", attributes: { hvac_modes: ["off","cool","heat"], min_temp: 16, max_temp: 30, fan_modes: ["low","high"] } } },
   connection: {
     async sendMessagePromise(msg) {
@@ -149,6 +150,17 @@ await tab.screenshot({ path: `${shots}view-he.png` });
 const cards = await tab.evaluate(() => document.querySelector("shabbatx-clock-view-panel").shadowRoot.querySelectorAll(".l-card").length);
 check(cards === 5, "the view page shows every clock at once: 3 zones and 2 devices");
 check(await tab.evaluate(() => document.querySelector("shabbatx-clock-view-panel").shadowRoot.querySelectorAll("shabbatx-dial, shabbatx-window-ring").length) === 0, "the dials are folded away until a card is opened");
+check(await tab.evaluate(() => {
+  const root = document.querySelector("shabbatx-clock-view-panel").shadowRoot;
+  const rows = [...root.querySelectorAll(".l-board .l-strip")].map((e) => e.getBoundingClientRect());
+  const axis = root.querySelector(".l-axis-scale").getBoundingClientRect();
+  // every row is on the same scale as the shared axis: same left and right edge
+  return rows.length === 5 && rows.every((r) => Math.abs(r.left - axis.left) < 1.5 && Math.abs(r.right - axis.right) < 1.5);
+}), "every row of the board is on the same time scale as the shared axis");
+check(await tab.evaluate(() => {
+  const root = document.querySelector("shabbatx-clock-view-panel").shadowRoot;
+  return /linear-gradient/.test(root.querySelector(".l-track").getAttribute("style") ?? "") && root.querySelector(".l-axis").innerText.includes("16:35") && root.querySelector(".l-axis").innerText.includes("17:29");
+}), "the sky of the block (day and night from the sun) is behind the rows, and the axis names candle lighting and havdalah");
 check(await tab.evaluate(() => document.querySelector("shabbatx-clock-view-panel").shadowRoot.querySelectorAll(".l-strip").length) === 5, "every card shows a thin 24 hour strip instead");
 check(await tab.evaluate(() => [...document.querySelector("shabbatx-clock-view-panel").shadowRoot.querySelectorAll(".l-sub")].every((e) => e.textContent.trim().length > 0)), "every card says in one sentence what it is doing");
 await expandAll(tab);
@@ -277,7 +289,7 @@ const holidayReport = await tab.evaluate(() => {
     days: root.querySelector(".l-days")?.innerText.replace(/\s+/g, " ") ?? "",
     midnights: first.querySelectorAll(".l-sep").length,
     bars: first.querySelectorAll(".l-seg").length,
-    labels: [...first.querySelectorAll(".l-ticks span")].map((e) => e.textContent.trim()),
+    labels: [...root.querySelectorAll(".l-axis .l-ticks span")].map((e) => e.textContent.trim()),
   };
 });
 check(holidayReport.days.includes("2") && holidayReport.midnights >= 2 && holidayReport.bars >= 3 && holidayReport.labels.length >= 2, "a holiday of two days: the strip covers all of it, repeats the schedule on each day and names the days: " + JSON.stringify(holidayReport));

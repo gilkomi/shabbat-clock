@@ -102,3 +102,34 @@ export function hourTicks(line: Timeline): { at: number; label: string }[] {
 export function isMultiDay(line: Timeline): boolean {
   return line.exit - line.entry > 30 * 60;
 }
+
+export interface SkyStop {
+  /** Position on the strip, 0 to 100. */
+  at: number;
+  tone: "night" | "day";
+}
+
+/**
+ * The sky behind the strip: day between sunrise and sunset, night between sunset and the next
+ * sunrise, with a soft twilight around each. Sunrise and sunset are minutes of the day; they
+ * move by a few minutes over a holiday, which a strip cannot show, so the same minutes are used
+ * for every day of the block.
+ */
+export function skyStops(line: Timeline, sunrise: number, sunset: number, twilight = 40): SkyStop[] {
+  const changes: { at: number; tone: "night" | "day" }[] = [];
+  for (let day = -1; day <= Math.ceil(line.total / MINUTES_PER_DAY) + 1; day++) {
+    const shift = MINUTES_PER_DAY * day - line.origin;
+    changes.push({ at: sunrise + shift, tone: "day" }, { at: sunset + shift, tone: "night" });
+  }
+  changes.sort((a, b) => a.at - b.at);
+  let tone = changes.filter((c) => c.at <= 0).at(-1)?.tone ?? "night";
+  const stops: SkyStop[] = [{ at: 0, tone }];
+  for (const change of changes) {
+    if (change.at <= 0 || change.at >= line.total) continue;
+    stops.push({ at: percent(line, change.at - twilight / 2), tone });
+    stops.push({ at: percent(line, change.at + twilight / 2), tone: change.tone });
+    tone = change.tone;
+  }
+  stops.push({ at: 100, tone });
+  return stops;
+}
