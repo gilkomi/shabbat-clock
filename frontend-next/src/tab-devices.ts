@@ -24,6 +24,7 @@ import {
 } from "./cycle-fields.ts";
 import { arcPath, parseHHMM, DEFAULT_DISPLAY } from "./dial-logic.ts";
 import { t } from "./i18n.ts";
+import { timeField } from "./time-field.ts";
 import { TabBase } from "./tab-base.ts";
 import { segToggle } from "./toggle.ts";
 
@@ -352,9 +353,8 @@ export class TabDevices extends TabBase {
         <div class="wins">
           ${d.windows.map(
             (w, i) => html`<div class="row" style="border-inline-start:6px solid ${COLORS[i % COLORS.length]};padding-inline-start:6px">
-              <input type="time" step="900" .value=${w.from} @change=${(e: Event) => update(i, { ...w, from: (e.target as HTMLInputElement).value })} />
-              <input type="time" step="900" .value=${w.to === "24:00" ? "00:00" : w.to}
-                @change=${(e: Event) => update(i, { ...w, to: (e.target as HTMLInputElement).value })} />
+              ${timeField(w.from, t("cycle.from"), (v) => update(i, { ...w, from: v }))}
+              ${timeField(w.to, t("cycle.to"), (v) => update(i, { ...w, to: v }))}
               ${this.settingsForm(w.settings, (s) => update(i, { ...w, settings: s }))}
               <button class="danger" @click=${() => this.patch({ windows: d.windows.filter((_, n) => n !== i) })}>✕</button>
             </div>`,
@@ -392,10 +392,8 @@ export class TabDevices extends TabBase {
         <div>
           ${d.windows.map(
             (w, i) => html`<div class="row" style="border-inline-start:6px solid ${COLORS[i % COLORS.length]};padding-inline-start:6px">
-              <label class="field">${t("cycle.from")}<input type="time" step="900" .value=${w.from}
-                @change=${(e: Event) => update(i, { ...w, from: (e.target as HTMLInputElement).value })} /></label>
-              <label class="field">${t("cycle.to")}<input type="time" step="900" .value=${w.to === "24:00" ? "00:00" : w.to}
-                @change=${(e: Event) => update(i, { ...w, to: (e.target as HTMLInputElement).value })} /></label>
+              <div class="field">${t("cycle.from")}${timeField(w.from, t("cycle.from"), (v) => update(i, { ...w, from: v }))}</div>
+              <div class="field">${t("cycle.to")}${timeField(w.to, t("cycle.to"), (v) => update(i, { ...w, to: v }))}</div>
               ${wantsProgram
                 ? programs.length
                   ? html`<label class="field">${t("cycle.program")}

@@ -80,6 +80,23 @@ export class ShabbatBase extends LitElement {
       background: var(--card-background-color, #fff);
       color: var(--primary-text-color);
     }
+    .time {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+    }
+    /* a finger is about 44px: every control is at least that tall on a touch screen */
+    @media (pointer: coarse) {
+      button,
+      input,
+      select,
+      textarea {
+        min-height: 44px;
+      }
+      button {
+        min-width: 44px;
+      }
+    }
     .card {
       background: var(--card-background-color, #fff);
       border-radius: var(--ha-card-border-radius, 12px);
