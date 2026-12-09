@@ -446,12 +446,29 @@ class ShabbatCoordinator:
         if preset in (Plan.HOME, Plan.AWAY):
             cycle.plan = Plan(preset)
             cycle.plan_source = PlanSource.MANUAL
+            self.store.log("plan", old="unknown", new=preset, source="preset", by=None)
+            self._notify_preset_applied(cycle, preset)
         self.cycle = cycle
         self.store.data["preset_plan"] = None
         self._save_cycle()
         self.store.log(
             "cycle_started", cycle_id=cycle.cycle_id, entry_at=cycle.entry_at.isoformat()
         )
+
+    def _notify_preset_applied(self, cycle: CycleRecord, preset: str) -> None:
+        """Tell the household that a plan saved ahead replaces the question."""
+        try:
+            from homeassistant.components import persistent_notification
+
+            persistent_notification.async_create(
+                self.hass,
+                f"A plan saved ahead ({preset}) was applied to {cycle.cycle_id}, "
+                "so the home/away question will not be sent.",
+                title="Shabbat Clock",
+                notification_id="shabbat_clock_preset_applied",
+            )
+        except Exception:
+            _LOGGER.debug("Could not show the preset notice", exc_info=True)
 
     def _advance(self, now: datetime, settings: dict[str, Any]) -> None:
         """Run the pure evaluation and act on its verdict (decide, extend, finish)."""
@@ -1161,6 +1178,7 @@ class ShabbatCoordinator:
                     self.store.data["preset_plan"] = None
                 else:
                     self.store.data["preset_plan"] = plan.value
+                self.store.log("preset_plan", plan=plan.value, by=by)
                 self.store.schedule_save()
                 self._publish()
                 return True

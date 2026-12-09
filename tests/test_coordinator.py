@@ -190,6 +190,9 @@ async def test_plan_set_before_the_cycle_exists_is_applied_later(
     assert c.cycle.plan is Plan.AWAY
     assert c.cycle.plan_source is PlanSource.MANUAL
     assert c.store.data["preset_plan"] is None
+    events = [e["event"] for e in c.store.data["log"]]
+    assert "preset_plan" in events
+    assert any(e["event"] == "plan" and e.get("source") == "preset" for e in c.store.data["log"])
 
 
 async def test_entry_offset_moves_the_window(hass, jewish_calendar, freezer) -> None:
