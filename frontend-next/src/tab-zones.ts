@@ -129,6 +129,19 @@ export class TabZones extends TabBase {
     if (!ok) return;
   }
 
+  /** Switch a zone on or off for good, straight from the list (no need to open it or skip it each Shabbat). */
+  private async quickEnable(zone: ZoneView, enabled: boolean): Promise<void> {
+    await this.run(async () => {
+      const saved = await this.api.call<ZoneView>("zone/save", {
+        zone_id: zone.id,
+        expected_revision: zone.revision,
+        fields: { enabled },
+      });
+      if (this.draft?.id === zone.id) this.draft = fromZone(saved);
+      await this.reload();
+    }, t("settings.saved"));
+  }
+
   private async deleteZone(): Promise<void> {
     if (!this.draft?.id || !confirm(t("settings.confirm_delete", { name: this.draft.name }))) return;
     await this.run(async () => {
@@ -298,7 +311,7 @@ export class TabZones extends TabBase {
           <ul class="pick">
             ${zones.map(
               (zone) => html`<li class=${this.draft?.id === zone.id ? "selected" : ""} @click=${() => this.select(zone)}>
-                ${zone.name}${zone.enabled ? "" : html` <span class="badge">${t("view.disabled")}</span>`}
+                ${zone.name} <span @click=${(e: Event) => e.stopPropagation()}>${segToggle({ value: zone.enabled, onChange: (v) => this.quickEnable(zone, v), trueText: t("toggle.enabled"), falseText: t("toggle.disabled") })}</span>
               </li>`,
             )}
           </ul>

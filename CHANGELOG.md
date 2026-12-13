@@ -4,6 +4,10 @@ Versions follow [Semantic Versioning](https://semver.org/). Before 1.0 a minor v
 change stored data; the store is migrated automatically and an export (Settings, Diagnostics)
 is always possible first.
 
+## 0.8.1
+
+* **Disable a clock for good:** an Enabled / Disabled switch right in the zones list and the devices list (both pages), so a clock you do not want does not have to be deleted or skipped every Shabbat.
+
 ## 0.8.0
 
 * **Melody at entry and exit:** play a melody on one or more media players (speakers, TVs, cast devices), at Shabbat entry and/or exit, moved earlier or later by a number of minutes. Choose the melody per moment: a default melody ships with the integration, and you can upload your own files (mp3, wav, ogg, m4a, aac, flac). Set in Settings, General, in both the classic and the new pages.

@@ -268,6 +268,18 @@ export class TabDevices extends TabBase {
     }, t("settings.saved"));
   }
 
+  /** Switch a device on or off for good, straight from the list. */
+  private async quickEnable(d: DeviceView, enabled: boolean): Promise<void> {
+    await this.run(async () => {
+      const saved = await this.api.call<DeviceView>("device/save", {
+        device_id: d.id,
+        expected_revision: d.revision,
+        fields: { enabled },
+      });
+      if (this.draft?.id === d.id) this.draft = fromDevice({ ...saved, entity_id: d.entity_id } as DeviceView);
+    }, t("settings.saved"));
+  }
+
   private async deleteDevice(): Promise<void> {
     if (!this.draft?.id || !confirm(t("settings.confirm_delete", { name: this.draft.name }))) return;
     await this.run(async () => {
@@ -695,7 +707,7 @@ export class TabDevices extends TabBase {
         <div class="card">
           <ul class="pick">
             ${devices.map((d) => html`<li class=${this.draft?.id === d.id ? "selected" : ""} @click=${() => this.edit(d)}>
-              ${d.name}<br /><span class="muted">${d.entity_id}</span></li>`)}
+              ${d.name} <span @click=${(e: Event) => e.stopPropagation()}>${segToggle({ value: d.enabled, onChange: (v) => this.quickEnable(d, v), trueText: t("toggle.enabled"), falseText: t("toggle.disabled") })}</span><br /><span class="muted">${d.entity_id}</span></li>`)}
           </ul>
           <button @click=${() => this.startAdding()}>＋ ${t("device.add")}</button>
         </div>
