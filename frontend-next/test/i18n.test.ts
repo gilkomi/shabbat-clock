@@ -30,7 +30,7 @@ const dynamic: Record<string, string[]> = {
   "cycle.op.": ["state", "in", "not_in", "above", "below"],
   "cycle.status.": ["waiting", "sent", "running", "finished", "missed", "dry_run"],
   "cycle.problem.": ["no_windows", "no_ready", "number", "value"],
-  "tab.": ["zones", "display", "phones", "devices", "away", "checklist", "users", "general", "diagnostics"],
+  "tab.": ["clocks", "zones", "display", "phones", "devices", "away", "checklist", "users", "general", "diagnostics"],
   "role.": ["admin", "member", "viewer", "none"],
   "zone.entry.": ["follow_dial", "on", "off"],
   "zone.exit.": ["none", "on", "off"],

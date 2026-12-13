@@ -73,6 +73,9 @@ const fromZone = (zone: ZoneView): Draft => ({
 export class TabZones extends TabBase {
   @property() selectId = "";
   @state() private draft: Draft | null = null;
+  /** Set by the combined clocks tab: its own list replaces this one. */
+  @property({ type: Boolean }) hideList = false;
+  @property({ type: Boolean }) openNew = false;
   @state() private rooms: RoomRow[] = [];
   @state() private lights: LightRow[] = [];
 
@@ -87,6 +90,10 @@ export class TabZones extends TabBase {
       this.rooms = await this.api.call<RoomRow[]>("room/list");
       this.lights = await this.api.call<LightRow[]>("light/list");
     });
+  }
+
+  protected firstUpdated(): void {
+    if (this.openNew && !this.draft) this.select(null);
   }
 
   protected updated(changed: Map<string, unknown>): void {
@@ -306,8 +313,8 @@ export class TabZones extends TabBase {
   protected render() {
     const zones = this.snapshot.zones;
     return html`${this.feedback()}
-      <div class="two">
-        <div class="card">
+      <div class=${this.hideList ? "" : "two"}>
+        <div class="card" style=${this.hideList ? "display:none" : ""}>
           <ul class="pick">
             ${zones.map(
               (zone) => html`<li class=${this.draft?.id === zone.id ? "selected" : ""} @click=${() => this.select(zone)}>

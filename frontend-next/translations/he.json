@@ -389,5 +389,16 @@
   "field.cover": "פתוח / סגור / אחוז",
   "cover.open": "פתוח (מלא)",
   "cover.closed": "סגור (מלא)",
-  "cover.percent": "אחוז מסוים…"
+  "cover.percent": "אחוז מסוים…",
+  "tab.clocks": "השעונים שלי",
+  "clocks.group_by": "קיבוץ לפי",
+  "clocks.by_room": "חדר",
+  "clocks.by_type": "סוג",
+  "clocks.lights": "אורות",
+  "clocks.other_room": "ללא חדר",
+  "clocks.new": "שעון חדש",
+  "clocks.new_question": "מה רוצים לשלוט בו?",
+  "clocks.new_zone": "אורות של חדרים",
+  "clocks.new_device": "מכשיר (מזגן, תריס, מתג, טלוויזיה, מכשיר חשמלי...)",
+  "clocks.pick": "בחרו שעון מהרשימה, או הוסיפו חדש."
 }

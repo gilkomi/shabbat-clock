@@ -121,6 +121,9 @@ const fromDevice = (d: DeviceView): Draft => ({
 
 export class TabDevices extends TabBase {
   @property() selectId = "";
+  /** Set by the combined clocks tab: its own list replaces this one. */
+  @property({ type: Boolean }) hideList = false;
+  @property({ type: Boolean }) openNew = false;
   @state() private draft: Draft | null = null;
   @state() private found: Found[] = [];
   @state() private filter = "";
@@ -131,6 +134,10 @@ export class TabDevices extends TabBase {
   @state() private powerSensors: PowerSensor[] = [];
   @state() private showAll = false;
   @state() private cycleSuggestion: { profile: string; cycle: Record<string, any>; notes: string[] } | null = null;
+
+  protected firstUpdated(): void {
+    if (this.openNew && !this.draft && !this.picking) void this.startAdding();
+  }
 
   protected updated(): void {
     if (this.selectId && !this.draft && !this.picking) {
@@ -705,8 +712,8 @@ export class TabDevices extends TabBase {
   protected render() {
     const devices = this.snapshot.devices;
     return html`${this.feedback()}
-      <div class="two">
-        <div class="card">
+      <div class=${this.hideList ? "" : "two"}>
+        <div class="card" style=${this.hideList ? "display:none" : ""}>
           <ul class="pick">
             ${devices.map((d) => html`<li class=${this.draft?.id === d.id ? "selected" : ""} @click=${() => this.edit(d)}>
               ${d.name} <span @click=${(e: Event) => e.stopPropagation()}>${segToggle({ value: d.enabled, onChange: (v) => this.quickEnable(d, v), trueText: t("toggle.enabled"), falseText: t("toggle.disabled") })}</span><br /><span class="muted">${d.entity_id}</span></li>`)}

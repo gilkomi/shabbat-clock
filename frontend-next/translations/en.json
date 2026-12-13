@@ -389,5 +389,16 @@
   "field.cover": "Open / Closed / %",
   "cover.open": "Open (fully)",
   "cover.closed": "Closed (fully)",
-  "cover.percent": "A percentage…"
+  "cover.percent": "A percentage…",
+  "tab.clocks": "My clocks",
+  "clocks.group_by": "Group by",
+  "clocks.by_room": "Room",
+  "clocks.by_type": "Type",
+  "clocks.lights": "Lights",
+  "clocks.other_room": "No room",
+  "clocks.new": "New clock",
+  "clocks.new_question": "What do you want to control?",
+  "clocks.new_zone": "Lights of rooms",
+  "clocks.new_device": "A device (AC, shutter, switch, TV, appliance...)",
+  "clocks.pick": "Pick a clock from the list, or add a new one."
 }

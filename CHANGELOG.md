@@ -4,6 +4,10 @@ Versions follow [Semantic Versioning](https://semver.org/). Before 1.0 a minor v
 change stored data; the store is migrated automatically and an export (Settings, Diagnostics)
 is always possible first.
 
+## 0.8.2
+
+* **One list for all clocks (new settings page):** the zones and devices tabs are one tab, *My clocks*: lights and devices together, grouped by room or by type with a switch to choose, an Enabled/Disabled switch on every row, and a *New clock* button that first asks what you want to control. The classic page is unchanged.
+
 ## 0.8.1
 
 * **Disable a clock for good:** an Enabled / Disabled switch right in the zones list and the devices list (both pages), so a clock you do not want does not have to be deleted or skipped every Shabbat.

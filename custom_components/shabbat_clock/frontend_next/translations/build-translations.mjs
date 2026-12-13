@@ -423,6 +423,17 @@ const T = {
   "cover.open": ["Open (fully)","פתוח (מלא)"],
   "cover.closed": ["Closed (fully)","סגור (מלא)"],
   "cover.percent": ["A percentage…","אחוז מסוים…"],
+  "tab.clocks": ["My clocks","השעונים שלי"],
+  "clocks.group_by": ["Group by","קיבוץ לפי"],
+  "clocks.by_room": ["Room","חדר"],
+  "clocks.by_type": ["Type","סוג"],
+  "clocks.lights": ["Lights","אורות"],
+  "clocks.other_room": ["No room","ללא חדר"],
+  "clocks.new": ["New clock","שעון חדש"],
+  "clocks.new_question": ["What do you want to control?","מה רוצים לשלוט בו?"],
+  "clocks.new_zone": ["Lights of rooms","אורות של חדרים"],
+  "clocks.new_device": ["A device (AC, shutter, switch, TV, appliance...)","מכשיר (מזגן, תריס, מתג, טלוויזיה, מכשיר חשמלי...)"],
+  "clocks.pick": ["Pick a clock from the list, or add a new one.","בחרו שעון מהרשימה, או הוסיפו חדש."],
 };
 
 for (const [index, lang] of [[0, "en"], [1, "he"]]) {

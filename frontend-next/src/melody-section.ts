@@ -39,7 +39,7 @@ export class MelodySection extends TabBase {
     if (!this.api) return;
     await this.run(async () => {
       const result = await this.api.call<{ files: MusicFile[] }>("music_list");
-      this.files = result.files;
+      this.files = result?.files ?? [];
     });
   }
 

@@ -4,29 +4,32 @@ import { state } from "lit/decorators.js";
 import { ShabbatBase } from "./base.ts";
 import { t } from "./i18n.ts";
 import { parseEdit } from "./edit-link.ts";
+import "./tab-clocks.ts";
 import "./tab-devices.ts";
 import "./tab-misc.ts";
 import "./tab-zones.ts";
 
-type Tab = "zones" | "display" | "phones" | "devices" | "away" | "checklist" | "users" | "general" | "diagnostics";
+type Tab = "clocks" | "zones" | "display" | "phones" | "devices" | "away" | "checklist" | "users" | "general" | "diagnostics";
 
 /** Nine tabs would be a row nobody reads: they sit in three groups, three at most under each. */
 const GROUPS: { id: "home" | "shabbat" | "advanced"; tabs: Tab[] }[] = [
-  { id: "home", tabs: ["zones", "devices", "phones"] },
+  { id: "home", tabs: ["clocks", "phones"] },
   { id: "shabbat", tabs: ["away", "checklist", "display"] },
   { id: "advanced", tabs: ["users", "general", "diagnostics"] },
 ];
 
 /** The settings page: all configuration, for administrators only. */
 export class ShabbatClockSettings extends ShabbatBase {
-  @state() private tab: Tab = "zones";
+  @state() private tab: Tab = "clocks";
+  @state() private selectKind: "zone" | "device" | "" = "";
   @state() private selectId = "";
 
   connectedCallback(): void {
     super.connectedCallback();
     const wanted = parseEdit(location.search);
     if (wanted) {
-      this.tab = wanted.kind === "device" ? "devices" : "zones";
+      this.tab = "clocks";
+      this.selectKind = wanted.kind === "device" ? "device" : "zone";
       this.selectId = wanted.id;
     }
   }
@@ -112,6 +115,8 @@ export class ShabbatClockSettings extends ShabbatBase {
   private body() {
     const props = { api: this.api, snapshot: this.snapshot!, hass: this.hass };
     switch (this.tab) {
+      case "clocks":
+        return html`<shabbatx-tab-clocks .selectKind=${this.selectKind} .selectId=${this.selectId} .api=${props.api} .snapshot=${props.snapshot} .hass=${props.hass}></shabbatx-tab-clocks>`;
       case "zones":
         return html`<shabbatx-tab-zones .selectId=${this.selectId} .api=${props.api} .snapshot=${props.snapshot} .hass=${props.hass}></shabbatx-tab-zones>`;
       case "display":
