@@ -3,6 +3,7 @@ import { html, nothing } from "lit";
 import { state } from "lit/decorators.js";
 import { DEFAULT_DISPLAY, minuteOfDay, rangesToPins, type DialDisplay } from "./dial-logic.ts";
 import "./entity-list.ts";
+import "./melody-section.ts";
 import { t } from "./i18n.ts";
 import type { Option } from "./option-filter.ts";
 import "./shabbat-dial.ts";
@@ -350,6 +351,7 @@ export class TabGeneral extends TabBase {
           .value=${s_suspended(this.snapshot)}
           @value-changed=${(e: CustomEvent) => this.change({ suspend_automations: e.detail.value })}
         ></shabbat-entity-list>
+        <shabbat-melody-section .api=${this.api} .snapshot=${this.snapshot} .hass=${this.hass}></shabbat-melody-section>
       </div>`;
   }
 }

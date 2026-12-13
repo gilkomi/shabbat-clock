@@ -264,6 +264,21 @@ class ClimateAdapter(Adapter):
 
 
 # ----------------------------------------------------------------------- cover
+def _state_reached(state: State | None, wanted: str) -> bool:
+    """Is the cover really fully open / fully closed?
+
+    A shutter parked at 17% reports the state "open", so the state alone would make a wanted
+    "open" look done. When the cover reports a position, "open" means 100% and "closed" 0%.
+    """
+    if state is None or state.state in ("opening", "closing", "unavailable", "unknown"):
+        return False
+    label = "open" if wanted == "open" else "closed"
+    position = state.attributes.get("current_position")
+    if position is None:
+        return state.state == label
+    return _near(position, 100 if wanted == "open" else 0, COVER_TOLERANCE)
+
+
 class CoverAdapter(Adapter):
     def __init__(self) -> None:
         super().__init__(
@@ -290,8 +305,7 @@ class CoverAdapter(Adapter):
         tilt = settings.get("tilt_position")
         calls: list[ServiceCallSpec] = []
         in_place = True
-        wanted_label = "open" if wanted_state == "open" else "closed"
-        if wanted_state is not None and (state is None or state.state != wanted_label):
+        if wanted_state is not None and not _state_reached(state, wanted_state):
             in_place = False
             service = "open_cover" if wanted_state == "open" else "close_cover"
             calls.append(("cover", service, {"entity_id": entity_id}))
@@ -323,9 +337,7 @@ class CoverAdapter(Adapter):
         def verify(s: State | None) -> bool:
             if s is None or s.state in ("opening", "closing", "unavailable", "unknown"):
                 return False
-            if wanted_state is not None and s.state != (
-                "open" if wanted_state == "open" else "closed"
-            ):
+            if wanted_state is not None and not _state_reached(s, wanted_state):
                 return False
             if position is not None and not _near(
                 s.attributes.get("current_position"), position, COVER_TOLERANCE

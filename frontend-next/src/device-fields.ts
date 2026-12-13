@@ -5,7 +5,7 @@ export type AdapterName = "onoff" | "fan" | "climate" | "cover" | "media" | "act
 
 export interface Field {
   key: string;
-  type: "bool" | "number" | "select" | "text";
+  type: "bool" | "number" | "select" | "text" | "cover";
   options?: string[];
   min?: number;
   max?: number;
@@ -70,10 +70,12 @@ export function fieldsFor(adapter: AdapterName, attrs: Attrs = {}): Field[] {
       return fields;
     }
     case "cover":
+      // one simple choice: Open, Closed, or a percentage (tilt only when the cover has it)
       return [
-        { key: "state", type: "select", options: ["open", "closed"] },
-        { key: "position", type: "number", min: 0, max: 100, step: 1 },
-        { key: "tilt_position", type: "number", min: 0, max: 100, step: 1 },
+        { key: "cover", type: "cover" },
+        ...(attrs.current_tilt_position !== undefined || attrs.tilt_position !== undefined
+          ? [{ key: "tilt_position", type: "number" as const, min: 0, max: 100, step: 1 }]
+          : []),
       ];
     case "media":
       return [{ key: "on", type: "bool" }];
@@ -132,3 +134,26 @@ export function describeSettings(settings: Record<string, any>): string {
 }
 
 export const SAFETY_CLASSES = ["none", "motion", "heating", "water", "access"];
+
+export type CoverChoice = "" | "open" | "closed" | "percent";
+
+/** What a cover's settings say, as the one choice shown in the form. */
+export function coverChoice(values: Record<string, any>): CoverChoice {
+  if (values.position !== undefined && values.position !== "") return "percent";
+  if (values.state === "open") return "open";
+  if (values.state === "closed") return "closed";
+  return "";
+}
+
+/** The settings for a choice; the other cover keys (tilt) are kept. */
+export function withCoverChoice(
+  values: Record<string, any>,
+  choice: CoverChoice,
+  percent = 50,
+): Record<string, any> {
+  const { state: _s, position: _p, ...rest } = values;
+  if (choice === "open") return { ...rest, state: "open" };
+  if (choice === "closed") return { ...rest, state: "closed" };
+  if (choice === "percent") return { ...rest, position: percent };
+  return rest;
+}

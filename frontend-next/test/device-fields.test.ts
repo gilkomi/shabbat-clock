@@ -3,6 +3,8 @@ import { test } from "node:test";
 import {
   adapterOf,
   cleanSettings,
+  coverChoice,
+  withCoverChoice,
   defaultSettings,
   describeSettings,
   fieldsFor,
@@ -68,4 +70,15 @@ test("settings are described briefly", () => {
   assert.equal(describeSettings({ hvac_mode: "cool", temperature: 24, fan_mode: "low" }), "cool 24° low");
   assert.equal(describeSettings({ position: 40 }), "40%");
   assert.equal(describeSettings({ on: false }), "off");
+});
+
+test("a cover is one simple choice: open, closed or a percentage", () => {
+  assert.deepEqual(fieldsFor("cover", {}).map((f) => f.key), ["cover"]);
+  assert.deepEqual(fieldsFor("cover", { current_tilt_position: 0 }).map((f) => f.key), ["cover", "tilt_position"]);
+  assert.equal(coverChoice({ state: "open" }), "open");
+  assert.equal(coverChoice({ position: 0 }), "percent");
+  assert.equal(coverChoice({}), "");
+  assert.deepEqual(withCoverChoice({ position: 30, tilt_position: 5 }, "open"), { tilt_position: 5, state: "open" });
+  assert.deepEqual(withCoverChoice({ state: "open" }, "percent"), { position: 50 });
+  assert.deepEqual(withCoverChoice({ state: "open" }, "percent", 17), { position: 17 });
 });

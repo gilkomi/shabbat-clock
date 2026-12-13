@@ -11,6 +11,7 @@ from homeassistant.core import HomeAssistant
 
 from .const import DOMAIN
 from .coordinator import ShabbatCoordinator
+from .melody_api import async_register_music, async_register_music_commands
 from .panels import async_register_panels, async_remove_panels
 from .services import async_register_services, async_unregister_services
 from .store import ShabbatStore
@@ -57,6 +58,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ShabbatClockConfigEntry)
     await coordinator.async_start()
     async_register_services(hass)
     async_register_commands(hass)
+    async_register_music_commands(hass)
+    await async_register_music(hass)
     coordinator.panel_paths = await async_register_panels(hass, store.settings)
     return True
 

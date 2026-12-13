@@ -9,6 +9,9 @@ import {
   defaultSettings,
   describeSettings,
   fieldsFor,
+  coverChoice,
+  withCoverChoice,
+  type CoverChoice,
   type Field,
 } from "./device-fields.ts";
 import { cycleConfig, cycleStatus } from "./cycle-editor.ts";
@@ -296,6 +299,21 @@ export class TabDevices extends TabBase {
         trueText: t(`field.${field.key}.true`),
         falseText: t(`field.${field.key}.false`),
       });
+    }
+    if (field.type === "cover") {
+      const choice = coverChoice(values);
+      return html`<label class="field">${t("field.cover")}
+        <select @change=${(e: Event) => change(withCoverChoice(values, (e.target as HTMLSelectElement).value as CoverChoice))}>
+          <option value="" ?selected=${choice === ""}>—</option>
+          <option value="open" ?selected=${choice === "open"}>${t("cover.open")}</option>
+          <option value="closed" ?selected=${choice === "closed"}>${t("cover.closed")}</option>
+          <option value="percent" ?selected=${choice === "percent"}>${t("cover.percent")}</option>
+        </select></label>
+        ${choice === "percent"
+          ? html`<label class="field">${t("field.position")}
+              <input type="number" style="width:90px" min="0" max="100" step="1" .value=${String(values.position)}
+                @change=${(e: Event) => change(withCoverChoice(values, "percent", Number((e.target as HTMLInputElement).value)))} /></label>`
+          : nothing}`;
     }
     if (field.type === "select") {
       return html`<label class="field">${label}

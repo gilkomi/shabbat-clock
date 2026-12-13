@@ -33,6 +33,14 @@ CONF_AWAY_TIMING: Final = "away_timing"
 CONF_SUSPEND_AUTOMATIONS: Final = "suspend_automations"
 CONF_PANEL_VIEW: Final = "panel_view"
 CONF_PANEL_SETTINGS: Final = "panel_settings"
+CONF_MELODY_PLAYERS: Final = "melody_players"
+CONF_MELODY_VOLUME: Final = "melody_volume"
+CONF_MELODY_ENTRY_ENABLED: Final = "melody_entry_enabled"
+CONF_MELODY_ENTRY_OFFSET_MIN: Final = "melody_entry_offset_min"
+CONF_MELODY_ENTRY_FILE: Final = "melody_entry_file"
+CONF_MELODY_EXIT_ENABLED: Final = "melody_exit_enabled"
+CONF_MELODY_EXIT_OFFSET_MIN: Final = "melody_exit_offset_min"
+CONF_MELODY_EXIT_FILE: Final = "melody_exit_file"
 
 AWAY_ON_ENTRY: Final = "on_entry"
 AWAY_ON_DECISION: Final = "on_decision"
@@ -71,6 +79,14 @@ DEFAULT_SETTINGS: Final[dict[str, Any]] = {
     CONF_SUSPEND_AUTOMATIONS: [],
     CONF_PANEL_VIEW: True,
     CONF_PANEL_SETTINGS: True,
+    CONF_MELODY_PLAYERS: [],
+    CONF_MELODY_VOLUME: 0,
+    CONF_MELODY_ENTRY_ENABLED: False,
+    CONF_MELODY_ENTRY_OFFSET_MIN: 0,
+    CONF_MELODY_ENTRY_FILE: "",
+    CONF_MELODY_EXIT_ENABLED: False,
+    CONF_MELODY_EXIT_OFFSET_MIN: 0,
+    CONF_MELODY_EXIT_FILE: "",
 }
 
 # Translation keys of the Home Assistant ``jewish_calendar`` entities we read.

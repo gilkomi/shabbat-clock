@@ -63,6 +63,7 @@ from .cycle import (
     extend_cycle,
 )
 from .device_engine import DeviceEngine
+from .melody import MelodyScheduler
 from .notifier import (
     KIND_AWAY,
     KIND_HOME,
@@ -125,6 +126,7 @@ class ShabbatCoordinator:
         self.engine = CircuitEngine(hass, store, self.actuator)
         self.engine.set_change_callback(self._on_zones_changed)
         self.devices = DeviceEngine(hass, store, self.actuator)
+        self.melody = MelodyScheduler(hass, store)
         self.devices.set_change_callback(self._on_zones_changed)
         self.suspender = Suspender(hass, store)
         self._restoring = False
@@ -263,6 +265,9 @@ class ShabbatCoordinator:
                 self._advance(now, settings)
             self._manage_suspended_automations()
             self._maybe_run_device_actions(now)
+            self.melody.sync(self.cycle)
+            if self.melody.jobs:
+                self._spawn(self.melody.run_due(now), "melody")
             self._schedule_next_boundary(now, settings)
             self._publish()
 
@@ -797,7 +802,12 @@ class ShabbatCoordinator:
         if self._point_unsub:
             self._point_unsub()
             self._point_unsub = None
+        melody_due = self.melody.next_due(now)
         if self.cycle is None:
+            if melody_due is not None:
+                self._point_unsub = async_track_point_in_utc_time(
+                    self.hass, self._on_point, melody_due
+                )
             return
         boundaries = [
             self.cycle.entry_at - timedelta(hours=float(settings[CONF_ASK_HOURS_BEFORE])),
@@ -806,6 +816,7 @@ class ShabbatCoordinator:
             self.cycle.entry_at,
             self.cycle.exit_at,
             *self.devices.actions.lead_start_times(self.cycle),
+            *([melody_due] if melody_due is not None else []),
         ]
         if self.phase is Phase.ACTIVE:
             for engine in (self.engine, self.devices):

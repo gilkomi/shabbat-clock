@@ -5,6 +5,7 @@ import { DEFAULT_DISPLAY, minuteOfDay, rangesToPins, type DialDisplay } from "./
 import "./entity-list.ts";
 import { t } from "./i18n.ts";
 import type { Option } from "./option-filter.ts";
+import "./melody-section.ts";
 import "./shabbat-dial.ts";
 import { TabBase } from "./tab-base.ts";
 import { segToggle } from "./toggle.ts";
@@ -352,6 +353,7 @@ export class TabGeneral extends TabBase {
           .value=${s_suspended(this.snapshot)}
           @value-changed=${(e: CustomEvent) => this.change({ suspend_automations: e.detail.value })}
         ></shabbatx-entity-list>
+        <shabbatx-melody-section .api=${this.api} .snapshot=${this.snapshot} .hass=${this.hass}></shabbatx-melody-section>
       </div>`;
   }
 }

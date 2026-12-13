@@ -212,6 +212,19 @@ async def test_shutter_in_place_gets_no_command_and_a_wrong_one_gets_moved(
     assert hass.states.get("cover.salon").attributes["current_position"] == 40
 
 
+async def test_open_means_fully_open_even_when_the_shutter_reports_open_at_17_percent(
+    hass, jewish_calendar, freezer
+):
+    c, g = await start(hass, jewish_calendar, freezer)
+    parked = g.add("cover", "bedroom", "open", current_position=17)
+    c.devices.create_device(
+        {"name": "Bedroom", "entity": parked, "mode": "always", "settings": {"state": "open"}}
+    )
+    await reach_entry(hass, freezer, c)
+    assert g.of("cover", "open_cover") == [{"entity_id": "cover.bedroom"}]
+    assert hass.states.get("cover.bedroom").attributes["current_position"] == 100
+
+
 async def test_covers_default_to_the_motion_safety_class(hass, jewish_calendar, freezer):
     c, g = await start(hass, jewish_calendar, freezer)
     cover = g.add("cover", "salon", "open", current_position=100)

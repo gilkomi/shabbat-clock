@@ -34,6 +34,7 @@ from .languages import (
     language_override,
     set_language_override,
 )
+from .melody import validate_melody_settings
 from .phones import discover_phones, resolve_notify_service
 from .simulate import simulate
 from .store import RevisionConflictError
@@ -431,6 +432,7 @@ async def _set_settings(hass, coordinator, connection, msg, role):
     unknown = set(changes) - set(DEFAULT_SETTINGS)
     if unknown:
         raise HomeAssistantError(f"Unknown settings {sorted(unknown)}")
+    validate_melody_settings(changes)
     # lists of entities are stored by registry id, whatever form the page sent
     for key in LIST_OF_ENTITIES:
         if key in changes:
