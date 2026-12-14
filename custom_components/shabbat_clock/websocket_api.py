@@ -279,9 +279,12 @@ async def _get_state(hass, coordinator, connection, msg, role):
 @websocket_api.async_response
 async def _subscribe(hass, connection, msg) -> None:
     """Send the state now and again whenever it changes. Re-subscribe after a role change."""
-    coordinator = _coordinator(hass)
     try:
+        coordinator = _coordinator(hass)
         role = await access.async_require(hass, coordinator.store, connection.user.id, ROLE_VIEWER)
+    except HomeAssistantError as err:
+        connection.send_error(msg["id"], "invalid", str(err))
+        return
     except Unauthorized:
         connection.send_error(msg["id"], "unauthorized", "You may not do that")
         return

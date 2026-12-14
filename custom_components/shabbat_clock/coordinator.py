@@ -257,17 +257,21 @@ class ShabbatCoordinator:
             settings = self.store.settings
             if len(self._jc_entities) < 3:
                 self._resolve_calendar_entities()  # may have been enabled since last time
-            self._update_presence(now, settings)
-            self._check_health(now)
-            self._retry_pending_checklist_reset()
-            self._ensure_cycle(now, settings)
-            if self.cycle is not None:
-                self._advance(now, settings)
-            self._manage_suspended_automations()
-            self._maybe_run_device_actions(now)
-            self.melody.sync(self.cycle)
-            if self.melody.jobs:
-                self._spawn(self.melody.run_due(now), "melody")
+            try:
+                self._update_presence(now, settings)
+                self._check_health(now)
+                self._retry_pending_checklist_reset()
+                self._ensure_cycle(now, settings)
+                if self.cycle is not None:
+                    self._advance(now, settings)
+                self._manage_suspended_automations()
+                self._maybe_run_device_actions(now)
+                self.melody.sync(self.cycle)
+                if self.melody.jobs:
+                    self._spawn(self.melody.run_due(now), "melody")
+            except Exception as err:  # one bad pass must not block the next one
+                _LOGGER.exception("Shabbat Clock evaluation failed")
+                self.store.log("refresh_error", error=type(err).__name__)
             self._schedule_next_boundary(now, settings)
             self._publish()
 
@@ -741,7 +745,6 @@ class ShabbatCoordinator:
             return  # a rehearsal suspends nothing and tells nobody
         if phase in ACTIVE_PHASES and previous not in ACTIVE_PHASES:
             self._spawn(self.suspender.suspend(), "suspend")
-        if phase in ACTIVE_PHASES and previous not in ACTIVE_PHASES:
             self.hass.bus.async_fire(
                 EVENT_ENTERED, {"cycle_id": self.cycle.cycle_id, "plan": self.cycle.plan.value}
             )
