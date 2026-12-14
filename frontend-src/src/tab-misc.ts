@@ -342,6 +342,10 @@ export class TabGeneral extends TabBase {
             <select @change=${(e: Event) => this.change({ restart_policy: (e.target as HTMLSelectElement).value })}>
               ${["keep", "reapply"].map((v) => html`<option value=${v} ?selected=${s.restart_policy === v}>${t(`general.restart.${v}`)}</option>`)}
             </select></label>
+          <label class="field">${t("general.entry_alert")}
+            <select @change=${(e: Event) => this.change({ entry_failure_alert: (e.target as HTMLSelectElement).value })}>
+              ${["all", "failed", "off"].map((v) => html`<option value=${v} ?selected=${(s.entry_failure_alert ?? "all") === v}>${t(`general.entry_alert.${v}`)}</option>`)}
+            </select></label>
           ${segToggle({ label: t("general.quiet"), value: s.quiet_during_shabbat, onChange: (v) => this.change({ quiet_during_shabbat: v }), trueText: t("toggle.yes"), falseText: t("toggle.no") })}
         </div>
         <h3>${t("general.suspend_automations")}</h3>

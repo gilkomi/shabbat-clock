@@ -25,6 +25,7 @@ CONF_AWAY_CONFIRM_MINUTES: Final = "away_confirm_minutes"
 CONF_RESTART_POLICY: Final = "restart_policy"
 CONF_DRY_RUN: Final = "dry_run"
 CONF_QUIET_DURING_SHABBAT: Final = "quiet_during_shabbat"
+CONF_ENTRY_FAILURE_ALERT: Final = "entry_failure_alert"
 CONF_RESET_CHECKLIST_ON_EXIT: Final = "reset_checklist_on_exit"
 CONF_PREFLIGHT_MINUTES_BEFORE: Final = "preflight_minutes_before"
 CONF_AWAY_OFF_ALL_LIGHTS: Final = "away_off_all_lights"
@@ -71,6 +72,7 @@ DEFAULT_SETTINGS: Final[dict[str, Any]] = {
     CONF_RESTART_POLICY: "keep",
     CONF_DRY_RUN: False,
     CONF_QUIET_DURING_SHABBAT: True,
+    CONF_ENTRY_FAILURE_ALERT: "all",  # "all" | "failed" (not unavailable devices) | "off"
     CONF_RESET_CHECKLIST_ON_EXIT: True,
     CONF_PREFLIGHT_MINUTES_BEFORE: 60,
     CONF_AWAY_OFF_ALL_LIGHTS: True,

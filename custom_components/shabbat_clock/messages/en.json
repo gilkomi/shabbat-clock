@@ -70,6 +70,8 @@
     "lead_failed": "{name} did not switch to its Sabbath mode ({detail}). There is still time to fix it.",
     "exit_failed": "{name} could not be restored after Shabbat ({detail}). Please check it.",
     "safety_failed": "{name} could not be switched off. Please check it now.",
+    "entry_failed": "{name} did not respond at the start of Shabbat. Please check it.",
+    "entry_unavailable": "{name} is unavailable and did not get its Shabbat command; it will keep retrying.",
     "cycle_missed": "{name} did not run its cycle ({detail}).",
     "cycle_overrun": "{name} was still running long after it should have finished ({detail}). Please check it."
   }

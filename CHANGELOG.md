@@ -4,6 +4,10 @@ Versions follow [Semantic Versioning](https://semver.org/). Before 1.0 a minor v
 change stored data; the store is migrated automatically and an export (Settings, Diagnostics)
 is always possible first.
 
+## Unreleased
+
+* **Alert when a device fails at Shabbat entry:** after the entry pass one message lists what did not respond, and another lists devices that were unavailable. Setting "Alert if a device fails at Shabbat entry": failed and unavailable (default), failed only, or off. A failure that happens during the evaluation no longer stops the next minute's pass.
+
 ## 0.8.3
 
 * **Help icons (new settings page):** a small ? next to the settings of the General tab, the melody, and the zone and device editors. Hover, focus or click it to read what the setting does; Esc closes it. The texts are in English and Hebrew.

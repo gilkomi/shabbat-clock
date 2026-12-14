@@ -37,6 +37,7 @@ const dynamic: Record<string, string[]> = {
   "zone.skip.": ["off", "none"],
   "general.policy.": ["safe", "home", "away"],
   "general.restart.": ["keep", "reapply"],
+  "general.entry_alert.": ["all", "failed", "off"],
   "away.timing.": ["on_entry", "on_decision"],
   "preflight.": [
     "lights_unavailable", "phone_unreachable", "phone_no_notify", "calendar_unknown",

@@ -34,6 +34,7 @@ from .const import (
     CONF_AWAY_CONFIRM_MINUTES,
     CONF_AWAY_TIMING,
     CONF_CHECKLIST_MINUTES_BEFORE,
+    CONF_ENTRY_FAILURE_ALERT,
     CONF_ENTRY_OFFSET_MIN,
     CONF_EXIT_OFFSET_MIN,
     CONF_NO_ANSWER_POLICY,
@@ -574,8 +575,7 @@ class ShabbatCoordinator:
             return
         if self._engine_entered:
             self._engine_entered = False
-            self._spawn(self.engine.on_entry(cycle, now), "zones_entry")
-            self._spawn(self.devices.on_entry(cycle, now), "devices_entry")
+            self._spawn(self._entry_pass(cycle, now), "entry_pass")
         elif restored:
             if settings[CONF_RESTART_POLICY] == "reapply":
                 self._spawn(self.engine.reapply(cycle, now), "zones_reapply")
@@ -872,6 +872,39 @@ class ShabbatCoordinator:
             if device.is_cycle and device.enabled:
                 for kind, detail in self.devices.cycles.problems(cycle, device):
                     await self.notifier.send_device_alert(kind, device.name, detail)
+
+    async def _entry_pass(self, cycle: CycleRecord, now: datetime) -> None:
+        """Zones and devices at entry, then one alert about whatever did not take."""
+        before = len(cycle.failures)
+        await asyncio.gather(self.engine.on_entry(cycle, now), self.devices.on_entry(cycle, now))
+        await self._alert_entry_failures(cycle, before)
+
+    async def _alert_entry_failures(self, cycle: CycleRecord, before: int) -> None:
+        """Tell the phones which entities failed at entry (setting ``entry_failure_alert``).
+
+        ``all`` also reports entities that are unavailable (a "failed" and an "unavailable"
+        message); ``failed`` leaves out the unavailable ones; ``off`` sends nothing.
+        """
+        mode = self.store.settings[CONF_ENTRY_FAILURE_ALERT]
+        if mode == "off" or cycle.test is not None:
+            return
+        unavailable: list[str] = []
+        failed: list[str] = []
+        for entity_id in dict.fromkeys(cycle.failures[before:]):
+            state = self.hass.states.get(entity_id)
+            name = state.name if state is not None else entity_id
+            if state is None or state.state in ("unavailable", "unknown"):
+                unavailable.append(name)
+            else:
+                failed.append(name)
+        if failed:
+            await self.notifier.send_device_alert("entry_failed", ", ".join(failed), "")
+        if unavailable and mode == "all":
+            await self.notifier.send_device_alert(
+                "entry_unavailable", ", ".join(unavailable), ""
+            )
+        if failed or unavailable:
+            self.store.log("entry_failure_alert", failed=failed, unavailable=unavailable, mode=mode)
 
     async def _away_all(self, cycle: CycleRecord, reason: str) -> None:
         """ "Not home": lights off, and every device does its away action."""

@@ -70,6 +70,8 @@
     "lead_failed": "{name} לא עבר למצב שבת ({detail}). עוד יש זמן לתקן.",
     "exit_failed": "לא הצלחנו להחזיר את {name} אחרי שבת ({detail}). כדאי לבדוק.",
     "safety_failed": "לא הצלחנו לכבות את {name}. יש לבדוק עכשיו.",
+    "entry_failed": "{name} לא הגיב בכניסת השבת. כדאי לבדוק.",
+    "entry_unavailable": "{name} לא זמין ולא קיבל את פקודת השבת; המערכת תמשיך לנסות.",
     "cycle_missed": "{name} לא הפעיל את המחזור ({detail}).",
     "cycle_overrun": "{name} עדיין פועל הרבה אחרי שהיה אמור לסיים ({detail}). כדאי לבדוק."
   }

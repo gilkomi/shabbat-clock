@@ -1360,6 +1360,10 @@ var Yi=Object.defineProperty;var Gi=Object.getOwnPropertyDescriptor;var u=(n,i,e
             <select @change=${t=>this.change({restart_policy:t.target.value})}>
               ${["keep","reapply"].map(t=>l`<option value=${t} ?selected=${e.restart_policy===t}>${a(`general.restart.${t}`)}</option>`)}
             </select></label>
+          <label class="field">${a("general.entry_alert")}
+            <select @change=${t=>this.change({entry_failure_alert:t.target.value})}>
+              ${["all","failed","off"].map(t=>l`<option value=${t} ?selected=${(e.entry_failure_alert??"all")===t}>${a(`general.entry_alert.${t}`)}</option>`)}
+            </select></label>
           ${y({label:a("general.quiet"),value:e.quiet_during_shabbat,onChange:t=>this.change({quiet_during_shabbat:t}),trueText:a("toggle.yes"),falseText:a("toggle.no")})}<shabbatx-help topic="quiet"></shabbatx-help>
         </div>
         <h3>${a("general.suspend_automations")}<shabbatx-help topic="suspend_automations"></shabbatx-help></h3>
