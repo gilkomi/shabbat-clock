@@ -21,3 +21,7 @@ problems privately.
 * The integration is **not a safety system.** If Home Assistant stops, nothing can be switched off.
 * The role `none` blocks pages and actions, not the *state* of entities that Home Assistant itself
   shows to every user.
+* The uploaded melodies are served **without sign-in** at `/shabbat_clock_music` (and the built-in one
+  at `/shabbat_clock_default_music`), because a speaker or TV has to fetch them and cannot log in.
+  Anyone on your network who guesses a file name can download it. Do not upload anything private.
+  Uploading, listing and deleting are administrator-only.
