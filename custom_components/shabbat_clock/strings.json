@@ -64,6 +64,9 @@
       },
       "next_exit": {
         "name": "Next exit"
+      },
+      "failed_entities": {
+        "name": "Failed devices this Shabbat"
       }
     },
     "select": {

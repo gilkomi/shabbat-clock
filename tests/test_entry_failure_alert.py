@@ -40,3 +40,18 @@ async def test_entry_failure_alert_modes(hass, jewish_calendar, freezer, mode, e
 async def test_entry_failure_alert_defaults_to_all(hass, jewish_calendar, freezer) -> None:
     _, c = await setup(hass, jewish_calendar, freezer, at_helper(30, 17))
     assert c.store.settings["entry_failure_alert"] == "all"
+
+
+async def test_failed_entities_sensor_counts_this_cycles_failures(
+    hass, jewish_calendar, freezer
+) -> None:
+    _, c = await setup(hass, jewish_calendar, freezer, at_helper(30, 17))
+    state = hass.states.get("sensor.shabbat_clock_failed_devices_this_shabbat")
+    assert state is not None and state.state == "0"
+    hass.states.async_set("light.stuck", "off", {"friendly_name": "Stuck lamp"})
+    c.cycle.failures.extend(["light.stuck", "light.stuck"])
+    c._publish()
+    await hass.async_block_till_done()
+    state = hass.states.get("sensor.shabbat_clock_failed_devices_this_shabbat")
+    assert state.state == "1"
+    assert state.attributes["names"] == ["Stuck lamp"]

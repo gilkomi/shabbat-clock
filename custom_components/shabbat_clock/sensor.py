@@ -20,7 +20,12 @@ async def async_setup_entry(
 ) -> None:
     coordinator = entry.runtime_data
     async_add_entities(
-        [PhaseSensor(coordinator), NextEntrySensor(coordinator), NextExitSensor(coordinator)]
+        [
+            PhaseSensor(coordinator),
+            NextEntrySensor(coordinator),
+            NextExitSensor(coordinator),
+            FailedEntitiesSensor(coordinator),
+        ]
     )
 
 
@@ -62,3 +67,32 @@ class NextExitSensor(ShabbatEntity, SensorEntity):
     @property
     def native_value(self) -> datetime | None:
         return self.coordinator.next_exit
+
+
+class FailedEntitiesSensor(ShabbatEntity, SensorEntity):
+    """How many entities did not take a command at least once during this Shabbat.
+
+    An entity that failed and was fixed by a later retry is still counted: this answers
+    "what went wrong this Shabbat", not "what is wrong right now".
+    """
+
+    _attr_icon = "mdi:alert-circle-outline"
+
+    def __init__(self, coordinator) -> None:
+        super().__init__(coordinator, "failed_entities")
+
+    def _entities(self) -> list[str]:
+        cycle = self.coordinator.cycle
+        return list(dict.fromkeys(cycle.failures)) if cycle is not None else []
+
+    @property
+    def native_value(self) -> int:
+        return len(self._entities())
+
+    @property
+    def extra_state_attributes(self) -> dict[str, list[str]]:
+        names = []
+        for entity_id in self._entities():
+            state = self.hass.states.get(entity_id) if self.hass else None
+            names.append(state.name if state is not None else entity_id)
+        return {"entities": self._entities(), "names": names}

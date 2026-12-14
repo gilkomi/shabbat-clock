@@ -64,6 +64,9 @@
       },
       "next_exit": {
         "name": "יציאה הבאה"
+      },
+      "failed_entities": {
+        "name": "מכשירים שנכשלו בשבת הזו"
       }
     },
     "select": {
