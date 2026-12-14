@@ -42,7 +42,7 @@ async def test_entry_failure_alert_defaults_to_all(hass, jewish_calendar, freeze
     assert c.store.settings["entry_failure_alert"] == "all"
 
 
-async def test_failed_entities_sensor_counts_this_cycles_failures(
+async def test_failed_entities_sensor_counts_unresolved_failures(
     hass, jewish_calendar, freezer
 ) -> None:
     _, c = await setup(hass, jewish_calendar, freezer, at_helper(30, 17))

@@ -70,10 +70,10 @@ class NextExitSensor(ShabbatEntity, SensorEntity):
 
 
 class FailedEntitiesSensor(ShabbatEntity, SensorEntity):
-    """How many entities did not take a command at least once during this Shabbat.
+    """How many entities are still failing in this Shabbat.
 
-    An entity that failed and was fixed by a later retry is still counted: this answers
-    "what went wrong this Shabbat", not "what is wrong right now".
+    The engines drop an entity from the list as soon as a retry succeeds, so this is what is
+    unresolved now (a light that failed once and was fixed by a retry is not counted).
     """
 
     _attr_icon = "mdi:alert-circle-outline"

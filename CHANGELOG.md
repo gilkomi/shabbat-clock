@@ -7,7 +7,7 @@ is always possible first.
 ## 0.9.0
 
 * **One look only:** the new pages replaced the classic ones. The sidebar shows *Shabbat Clock* and *Shabbat Clock settings* again (the "(new)" pair is gone, and so are the `-next` addresses). The dashboard card keeps its name, `custom:shabbat-clock-view-card`, now with the new design.
-* **New sensor:** *Failed devices this Shabbat*, the number of entities that did not take a command during the current cycle, with their names in the attributes (an entity that failed and was fixed by a later retry is still counted).
+* **New sensor:** *Failed devices this Shabbat*, the number of entities that did not take a command and are still unresolved in the current cycle, with their names in the attributes (an entity fixed by a later retry drops off the list).
 
 ## 0.8.4
 
