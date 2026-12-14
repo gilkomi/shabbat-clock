@@ -3,6 +3,7 @@ import { property, state } from "lit/decorators.js";
 import { Api, errorText, type Hass, type State } from "./api.ts";
 import { directionOf, setLanguage, t } from "./i18n.ts";
 import { segToggleStyles } from "./toggle.ts";
+import { lightSkin } from "./skin.ts";
 
 /** Shared behaviour of the pages: language, live state, role and error display. */
 export class ShabbatBase extends LitElement {
@@ -79,6 +80,23 @@ export class ShabbatBase extends LitElement {
       background: var(--card-background-color, #fff);
       color: var(--primary-text-color);
     }
+    .time {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+    }
+    /* a finger is about 44px: every control is at least that tall on a touch screen */
+    @media (pointer: coarse) {
+      button,
+      input,
+      select,
+      textarea {
+        min-height: 44px;
+      }
+      button {
+        min-width: 44px;
+      }
+    }
     .card {
       background: var(--card-background-color, #fff);
       border-radius: var(--ha-card-border-radius, 12px);
@@ -95,6 +113,47 @@ export class ShabbatBase extends LitElement {
       font-size: 0.8em;
       background: var(--secondary-background-color, #eee);
     }
+    details.more {
+      position: relative;
+    }
+    details.more > summary {
+      list-style: none;
+      cursor: pointer;
+      width: 36px;
+      height: 36px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      font-size: 1.3em;
+      line-height: 1;
+      color: var(--secondary-text-color);
+      user-select: none;
+    }
+    details.more > summary::-webkit-details-marker {
+      display: none;
+    }
+    details.more > summary:hover,
+    details.more[open] > summary {
+      background: var(--secondary-background-color, #f4f5f7);
+    }
+    .more-pop {
+      position: absolute;
+      inset-inline-end: 0;
+      top: 40px;
+      z-index: 10;
+      min-width: 250px;
+      max-width: 85vw;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding: 14px;
+      background: var(--card-background-color, #fff);
+      border: 1px solid var(--divider-color, #e4e4e7);
+      border-radius: 14px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+    }
+    ${lightSkin(":host")}
+  
   `;
 
   protected get language(): string {

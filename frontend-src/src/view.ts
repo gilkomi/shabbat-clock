@@ -1,9 +1,10 @@
 import { safeDefine } from "./define.ts";
 import { css, html, nothing } from "lit";
 import { property, state } from "lit/decorators.js";
-import type { DeviceView, ZoneView } from "./api.ts";
+import type { DeviceView, State, ZoneView } from "./api.ts";
 import { ShabbatBase } from "./base.ts";
-import { formatTime, minuteOfDay, rangesToPins } from "./dial-logic.ts";
+import { minuteOfDay, parseHHMM, rangesToPins } from "./dial-logic.ts";
+import { buildTimeline, dayParts, hourTicks, isMultiDay, percent, skyStops, stripSegments, type StripRange, type Timeline } from "./strip.ts";
 import { t } from "./i18n.ts";
 import { cycleStatus } from "./cycle-editor.ts";
 import { adapterOf, describeSettings } from "./device-fields.ts";
@@ -15,6 +16,16 @@ import "./shabbat-dial.ts";
 import "./window-ring.ts";
 import { WINDOW_COLORS } from "./window-ring.ts";
 import { editUrl, isInteractive, navigate, type EditKind } from "./edit-link.ts";
+
+const DRAWING_KEY = "shabbat_clock_next_drawing";
+
+function loadDrawing(): "timeline" | "clock" {
+  try {
+    return localStorage.getItem(DRAWING_KEY) === "clock" ? "clock" : "timeline";
+  } catch {
+    return "timeline";
+  }
+}
 
 /**
  * The view page: every clock at once, no tabs and no selector. Read-only except for the
@@ -33,32 +44,10 @@ export class ShabbatClockView extends ShabbatBase {
         max-width: 1600px;
         margin: 0 auto;
       }
-      .status {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px 20px;
-        align-items: center;
-        margin-bottom: 12px;
-      }
-      .status h1 {
-        font-size: 1.3em;
-        margin: 0;
-      }
-      .layout {
-        display: grid;
-        gap: 12px;
-        grid-template-columns: 1fr;
-      }
       @media (min-width: 900px) {
         .layout {
           grid-template-columns: 1fr 300px;
         }
-      }
-      .grid {
-        display: grid;
-        gap: 12px;
-        grid-template-columns: 1fr;
-        align-content: start;
       }
       @media (min-width: 700px) {
         .grid {
@@ -75,29 +64,8 @@ export class ShabbatClockView extends ShabbatBase {
           grid-template-columns: repeat(4, 1fr);
         }
       }
-      .skipped {
-        opacity: 0.6;
-      }
-      .zone h3 {
-        margin: 4px 0;
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        flex-wrap: wrap;
-      }
       details {
         margin-top: 6px;
-      }
-      .toggle {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        margin-top: 6px;
-      }
-      .side {
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
       }
       ul {
         list-style: none;
@@ -107,41 +75,6 @@ export class ShabbatClockView extends ShabbatBase {
       li.done span {
         text-decoration: line-through;
         color: var(--secondary-text-color);
-      }
-      .devices {
-        grid-column: 1 / -1;
-        display: grid;
-        gap: 12px;
-        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-      }
-      .times {
-        margin-bottom: 12px;
-      }
-      .times-title {
-        font-size: 1.15em;
-        font-weight: 600;
-        margin-bottom: 6px;
-      }
-      .times-row {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px 32px;
-      }
-      .time {
-        display: flex;
-        flex-direction: column;
-        min-width: 0;
-      }
-      .time strong {
-        font-size: 1.25em;
-      }
-      .foot {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px 16px;
-        align-items: flex-start;
-        justify-content: space-between;
-        margin-top: 6px;
       }
       /* A table of three columns (dot, time range, what happens), the same in every language.
          The range never breaks across lines; only the description may wrap. It goes under the
@@ -207,11 +140,382 @@ export class ShabbatClockView extends ShabbatBase {
         padding: 0 8px;
         margin-inline-start: auto;
       }
-      .dry {
-        background: var(--warning-color, #f4b400);
-        color: #000;
-        padding: 2px 10px;
+
+      /* ---------------------------------------------------------- the light look */
+      .l-page {
+        max-width: 1100px;
+        padding: 12px 16px 32px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      .l-bar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .l-bar h1 {
+        font-size: 1.25em;
+        font-weight: 600;
+        margin: 0;
+      }
+      .l-grow {
+        flex: 1;
+      }
+      .l-dry {
+        font-size: 0.85em;
+        padding: 6px 12px;
         border-radius: 10px;
+        color: var(--primary-text-color);
+        border-inline-start: 4px solid var(--warning-color, #f4b400);
+        background: color-mix(in srgb, var(--warning-color, #f4b400) 14%, transparent);
+      }
+      .l-hero {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        padding: 4px 4px 8px;
+      }
+      .l-kicker {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--secondary-text-color);
+        font-weight: 500;
+      }
+      .l-times {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px 48px;
+      }
+      .l-time {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+      }
+      .l-time strong {
+        font-size: 1.9em;
+        font-weight: 300;
+        line-height: 1.2;
+        font-variant-numeric: tabular-nums;
+      }
+      .l-who {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 16px;
+      }
+      :host .l-hero .seg {
+        background: var(--card-background-color, #fff);
+      }
+      .l-grid {
+        display: grid;
+        gap: 12px;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+        align-items: start;
+      }
+      .l-card {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: 16px;
+        border: 1px solid var(--sc-line);
+        border-radius: var(--sc-radius);
+        background: var(--card-background-color, #fff);
+      }
+      .l-card.dim .l-head,
+      .l-card.dim .l-strip {
+        opacity: 0.55;
+      }
+      .l-head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .l-dot {
+        flex: none;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--sc-line);
+      }
+      .l-dot.on {
+        background: var(--sc-on);
+        box-shadow: 0 0 0 4px color-mix(in srgb, var(--sc-on) 22%, transparent);
+      }
+      .l-title {
+        flex: 1;
+        min-width: 0;
+      }
+      .l-name {
+        font-weight: 600;
+        font-size: 1.05em;
+        overflow-wrap: anywhere;
+      }
+      .l-sub {
+        color: var(--secondary-text-color);
+        font-size: 0.9em;
+        overflow-wrap: anywhere;
+      }
+      .l-sw {
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .l-swtext {
+        font-size: 0.8em;
+        color: var(--secondary-text-color);
+      }
+      :host button.l-icon {
+        flex: none;
+        width: 32px;
+        height: 32px;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        color: var(--secondary-text-color);
+      }
+      /* the switch: the knob sits at the start side when off and at the end side when on,
+         in either reading direction */
+      :host button.l-switch {
+        flex: none;
+        width: 46px;
+        height: 28px;
+        padding: 3px;
+        display: flex;
+        justify-content: flex-start;
+        align-items: center;
+        border: 0;
+        border-radius: 999px;
+        background: var(--sc-line);
+        transition: background 0.15s;
+      }
+      :host button.l-switch[aria-checked="true"] {
+        justify-content: flex-end;
+        background: var(--sc-on);
+      }
+      :host button.l-switch:hover:not(:disabled) {
+        background: var(--sc-line);
+      }
+      :host button.l-switch[aria-checked="true"]:hover:not(:disabled) {
+        background: var(--sc-on);
+        filter: brightness(1.06);
+      }
+      .l-knob {
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: #fff;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+      }
+      .l-strip {
+        direction: inherit;
+      }
+      .l-track {
+        position: relative;
+        height: 10px;
+        border-radius: 999px;
+        background: color-mix(in srgb, var(--sc-line) 55%, transparent);
+        overflow: hidden;
+      }
+      .l-band {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        background: color-mix(in srgb, var(--secondary-text-color) 18%, transparent);
+      }
+      .l-seg {
+        position: absolute;
+        top: 2px;
+        bottom: 2px;
+        border-radius: 999px;
+        background: var(--sc-lit);
+        box-shadow: 0 0 8px color-mix(in srgb, var(--sc-lit) 65%, transparent);
+      }
+      .l-now {
+        position: absolute;
+        top: -3px;
+        bottom: -3px;
+        width: 2px;
+        margin-inline-start: -1px;
+        background: #fff;
+        box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5);
+      }
+
+      /* the board: every clock is a row on the same scale, so they can be compared */
+      .l-board {
+        border: 1px solid var(--sc-line);
+        border-radius: var(--sc-radius);
+        background: var(--card-background-color, #fff);
+        overflow: hidden;
+      }
+      .l-axis,
+      .l-board .l-card {
+        display: grid;
+        grid-template-columns: minmax(230px, 320px) minmax(0, 1fr) 36px;
+        column-gap: 20px;
+      }
+      .l-axis {
+        padding: 12px 16px 6px;
+      }
+      .l-axis-scale {
+        position: relative;
+        height: 2.7em;
+      }
+      .l-edge {
+        position: absolute;
+        top: 0;
+        font-size: 0.85em;
+        font-weight: 600;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+      }
+      .l-axis .l-ticks {
+        position: absolute;
+        top: 1.5em;
+        inset-inline: 0;
+        margin: 0;
+      }
+      .l-board .slot {
+        border-top: 1px solid var(--sc-line);
+      }
+      .l-board .l-card {
+        align-items: center;
+        gap: 6px 20px;
+        padding: 12px 16px;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+      }
+      .l-board .l-head {
+        grid-column: 1;
+      }
+      .l-board .l-strip {
+        grid-column: 2;
+        grid-row: 1;
+      }
+      /* the chevron sits at the end of the row; the words are for the narrow layout */
+      :host .l-board .l-toggle {
+        grid-column: 3;
+        grid-row: 1;
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        margin: 0;
+        justify-content: center;
+      }
+      .l-board .l-toggle-text {
+        display: none;
+      }
+      .l-board .l-body {
+        grid-column: 1 / -1;
+      }
+      .l-board .l-track {
+        height: 18px;
+      }
+      .l-board .l-sep {
+        background: rgba(255, 255, 255, 0.18);
+      }
+      .l-board .arrange {
+        padding: 8px 16px 0;
+      }
+      @media (max-width: 720px) {
+        .l-axis,
+        .l-board .l-card {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        :host .l-board .l-toggle {
+          grid-column: 1;
+          grid-row: auto;
+          width: auto;
+          height: auto;
+          padding: 2px 6px;
+        }
+        .l-board .l-toggle-text {
+          display: inline;
+        }
+        .l-axis-pad {
+          display: none;
+        }
+        .l-board .l-strip {
+          grid-column: 1;
+          grid-row: auto;
+        }
+      }
+      .l-sep {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 1px;
+        background: var(--card-background-color, #fff);
+      }
+      .l-tools {
+        display: flex;
+        justify-content: flex-end;
+      }
+      .l-tools .tog {
+        flex-direction: row;
+        align-items: center;
+        gap: 10px;
+      }
+      .l-days {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
+      .l-clock shabbat-dial,
+      .l-clock shabbat-window-ring {
+        max-width: 260px;
+        display: block;
+        margin: 0 auto;
+      }
+      .l-ticks {
+        position: relative;
+        height: 1.1em;
+        margin-top: 3px;
+        font-size: 0.72em;
+        color: var(--secondary-text-color);
+        font-variant-numeric: tabular-nums;
+      }
+      .l-ticks span {
+        position: absolute;
+        white-space: nowrap;
+      }
+      /* the names of the days are centred under their part of the strip */
+      .l-ticks span.c {
+        width: 0;
+        display: flex;
+        justify-content: center;
+      }
+      :host button.l-toggle {
+        align-self: flex-start;
+        border: 0;
+        padding: 2px 6px;
+        margin-inline-start: -6px;
+        font-size: 0.88em;
+        color: var(--secondary-text-color);
+      }
+      .l-body {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding-top: 4px;
+        border-top: 1px solid var(--sc-line);
+      }
+      .l-body shabbat-dial,
+      .l-body shabbat-window-ring {
+        max-width: 280px;
+        align-self: center;
+        width: 100%;
+      }
+      .l-body ul.schedule {
+        flex: none;
+      }
+      .l-page .arrange {
+        margin-bottom: 2px;
       }
     `,
   ];
@@ -219,17 +523,6 @@ export class ShabbatClockView extends ShabbatBase {
   /** Administrators open a clock for editing with a double click (double tap) or the pencil. */
   private openEditor(kind: EditKind, id: string): void {
     if (this.can("admin")) navigate(editUrl(kind, id));
-  }
-
-  private onDouble(event: Event, kind: EditKind, id: string): void {
-    if (!isInteractive(event.target)) this.openEditor(kind, id);
-  }
-
-  private editButton(kind: EditKind, id: string) {
-    return this.can("admin")
-      ? html`<button class="edit" title=${t("view.edit")} aria-label=${t("view.edit")}
-          @click=${() => this.openEditor(kind, id)}>✎</button>`
-      : nothing;
   }
 
   // ---------------------------------------------------------------- arranging the clocks
@@ -270,7 +563,11 @@ export class ShabbatClockView extends ShabbatBase {
     return visibleKeys(snap.order, snap.hidden, this.arranging).flatMap((key) => {
       const zone = zones.get(key);
       const device = devices.get(key);
-      const card = zone ? this.zoneCard(zone) : device ? this.deviceCard(device) : null;
+      const card = zone
+        ? this.zoneCard(zone)
+        : device
+          ? this.deviceCard(device)
+          : null;
       if (!card) return [];
       const dim = snap.hidden.includes(key) ? "dim" : "";
       return [html`<div class="slot ${dim}" data-key=${key}>
@@ -337,12 +634,6 @@ export class ShabbatClockView extends ShabbatBase {
     return "";
   }
 
-  private zoneBadge(zone: ZoneView): string {
-    if (!zone.enabled) return t("view.disabled");
-    if (zone.skipped) return t("view.skipped");
-    return zone.mode === "always_on" ? t("view.always_on") : t("view.by_dial");
-  }
-
   private started(): boolean {
     const cycle = this.snapshot?.cycle;
     return !!cycle && new Date(this.snapshot!.now).getTime() >= new Date(cycle.entry_at).getTime();
@@ -352,60 +643,28 @@ export class ShabbatClockView extends ShabbatBase {
     return this.run(() => this.api.call("skip", { kind, item_id: itemId, skipped }));
   }
 
-  private zoneCard(zone: ZoneView) {
+  private lightNames(zone: ZoneView): string[] {
+    return zone.lights.map((id) => this.hass.states[id]?.attributes?.friendly_name ?? id);
+  }
+
+  /** The 24 hour dial of a light zone (the classic card shows it always, the light one on request). */
+  private zoneDial(zone: ZoneView) {
     const snap = this.snapshot!;
     const cycle = snap.cycle;
-    const nowMinute = minuteOfDay(new Date(snap.now), this.zone);
-    const locked = this.zoneLock(zone);
     const pins =
       zone.mode === "always_on"
         ? rangesToPins([{ from: "00:00", to: "24:00" }])
         : rangesToPins(zone.on_ranges);
-    const lightNames = zone.lights.map(
-      (id) => this.hass.states[id]?.attributes?.friendly_name ?? id,
-    );
-    return html`<div
-      class="card zone ${zone.skipped ? "skipped" : ""}"
-      title=${this.can("admin") ? t("view.edit_hint") : ""}
-      @dblclick=${(e: Event) => this.onDouble(e, "zone", zone.id)}
-    >
-      <h3>
-        ${zone.name}<span class="badge">${this.zoneBadge(zone)}</span>${this.editButton("zone", zone.id)}
-        ${zone.on_now && !locked
-          ? html`<span class="badge">💡 ${t("view.on_now")}</span>`
-          : nothing}
-      </h3>
-      <shabbat-dial
-        .pins=${pins}
-        .display=${snap.display}
-        .nowMinute=${nowMinute}
-        .entryMinute=${cycle ? minuteOfDay(new Date(cycle.entry_at), this.zone) : null}
-        .exitMinute=${cycle ? minuteOfDay(new Date(cycle.exit_at), this.zone) : null}
-        .label=${zone.name}
-        .subLabel=${this.lightsText(zone)}
-        .locked=${locked}
-      ></shabbat-dial>
-      ${zone.skipped
-        ? html`<div class="muted">
-            ${zone.skip_behavior_now === "off" ? t("view.skip_off") : t("view.skip_none")}
-          </div>`
-        : nothing}
-      <div class="foot">
-        ${segToggle({
-          label: t("view.active_this_shabbat"),
-          value: !zone.skipped,
-          onChange: (active) => this.skip("zone", zone.id, !active),
-          trueText: t("toggle.active"),
-          falseText: t("toggle.skipped"),
-          disabled: !this.can("member") || this.started(),
-        })}
-        ${this.scheduleList(this.zoneItems(zone, nowMinute), zone.mode === "always_on" ? t("view.always_on") : "")}
-      </div>
-      <details>
-        <summary>${this.lightsText(zone)}</summary>
-        <div class="muted">${[...zone.rooms, ...lightNames].join(", ") || "-"}</div>
-      </details>
-    </div>`;
+    return html`<shabbat-dial
+      .pins=${pins}
+      .display=${snap.display}
+      .nowMinute=${minuteOfDay(new Date(snap.now), this.zone)}
+      .entryMinute=${cycle ? minuteOfDay(new Date(cycle.entry_at), this.zone) : null}
+      .exitMinute=${cycle ? minuteOfDay(new Date(cycle.exit_at), this.zone) : null}
+      .label=${zone.name}
+      .subLabel=${this.lightsText(zone)}
+      .locked=${this.zoneLock(zone)}
+    ></shabbat-dial>`;
   }
 
   private deviceLock(device: DeviceView): string {
@@ -465,102 +724,353 @@ export class ShabbatClockView extends ShabbatBase {
     ></shabbat-window-ring>`;
   }
 
-  private deviceCard(device: DeviceView) {
-    const state = device.entity_id ? this.hass.states[device.entity_id]?.state : undefined;
-    return html`<div
-      class="card zone ${device.skipped ? "skipped" : ""}"
-      title=${this.can("admin") ? t("view.edit_hint") : ""}
-      @dblclick=${(e: Event) => this.onDouble(e, "device", device.id)}
-    >
-      <h3>
-        ${device.name}
-        <span class="badge">${device.skipped ? t("view.skipped") : (state ?? "-")}</span>
-        ${this.editButton("device", device.id)}
-      </h3>
-      ${this.deviceClock(device)}
-      ${device.cycle ? cycleStatus(device.cycle_status) : nothing}
-      ${device.skipped
-        ? html`<div class="muted">
-            ${device.skip_behavior_now === "off" ? t("view.skip_off_device") : t("view.skip_none")}
-          </div>`
-        : nothing}
-      <div class="foot">
-        ${segToggle({
-          label: t("view.active_this_shabbat"),
-          value: !device.skipped,
-          onChange: (active) => this.skip("device", device.id, !active),
-          trueText: t("toggle.active"),
-          falseText: t("toggle.skipped"),
-          disabled: !this.can("member") || this.started() || !device.enabled,
-        })}
-        ${this.scheduleList(this.deviceItems(device), this.deviceNote(device))}
-      </div>
-    </div>`;
+  // ================================================================ the cards
+  @state() private expanded = new Set<string>();
+  /** Every clock as a timeline over the whole block, or as the round 24 hour clock. */
+  @state() private drawing: "timeline" | "clock" = loadDrawing();
+
+  private toggleOpen(key: string): void {
+    const next = new Set(this.expanded);
+    if (!next.delete(key)) next.add(key);
+    this.expanded = next;
   }
 
-  private statusBar() {
+  /** What a clock is doing, in one short sentence (the first thing a person wants to know). */
+  private sentence(items: ScheduleItem[], nowMinute: number, plainOn: boolean): string {
+    if (items.length === 0) return t("light.never_on");
+    const what = (item: ScheduleItem): string => item.text || t("field.on.true");
+    const current = items.find((item) => item.current);
+    if (current) {
+      return plainOn
+        ? t("light.on_until", { time: current.to })
+        : t("light.now_until", { what: what(current), time: current.to });
+    }
+    const next = items.find((item) => parseHHMM(item.from) > nowMinute) ?? items[0];
+    return plainOn
+      ? t("light.off_until", { time: next.from })
+      : t("light.next_at", { what: what(next), time: next.from });
+  }
+
+  private zoneSentence(zone: ZoneView, nowMinute: number): string {
+    const locked = this.zoneLock(zone);
+    if (locked) return locked;
+    return this.sentence(this.zoneItems(zone, nowMinute), nowMinute, true);
+  }
+
+  private deviceSentence(device: DeviceView, nowMinute: number): string {
+    const locked = this.deviceLock(device);
+    if (locked) return locked;
+    if (device.mode !== "schedule") return this.deviceNote(device);
+    if (device.windows.length === 0) return t("view.no_windows");
+    return this.sentence(this.deviceItems(device), nowMinute, false);
+  }
+
+  /** The block (Shabbat or holiday) the page is about: now, or the next one. */
+  private block() {
     const snap = this.snapshot!;
-    const decide = (plan: "home" | "away") =>
-      this.run(() => this.api.call("set_plan", { plan }));
-    return html`<div class="status">
-      ${this.renderMenuButton()}
-      <h1>🕯️ ${t("view.title")}</h1>
-      <span class="badge">${t(`phase.${snap.status.phase}`)}</span>
-      <span>${t("view.decision")}: <strong>${t(`plan.${snap.status.plan}`)}</strong></span>
-      <span class="muted">
-        ${snap.phones
-          .map((p) => `${p.name}: ${t(`presence.${p.presence ?? "unknown"}`)}`)
-          .join(" · ")}
-      </span>
-      ${snap.status.dry_run ? html`<span class="dry">${t("view.dry_run")}</span>` : nothing}
-      ${this.can("admin")
-        ? html`<button class=${this.arranging ? "primary" : ""} @click=${() => (this.arranging = !this.arranging)}>
-            ↕ ${this.arranging ? t("view.done_arranging") : t("view.arrange")}
-            ${!this.arranging && snap.hidden.length ? `(${t("view.hidden_count", { count: snap.hidden.length })})` : ""}
-          </button>`
-        : nothing}
-      ${this.renderLanguagePicker()}
-      ${this.can("member")
-        ? html`<span>
-            <button ?disabled=${this.started()} @click=${() => decide("home")}>
-              ${t("plan.home")}
-            </button>
-            <button ?disabled=${this.started()} @click=${() => decide("away")}>
-              ${t("plan.away")}
-            </button>
-          </span>`
-        : nothing}
+    const entry = snap.cycle?.entry_at ?? snap.next_entry;
+    const exit = snap.cycle?.exit_at ?? snap.next_exit;
+    if (!entry || !exit) return null;
+    const entryMs = new Date(entry).getTime();
+    const lasts = (new Date(exit).getTime() - entryMs) / 60000;
+    return { entryMs, lasts, line: buildTimeline(minuteOfDay(new Date(entry), this.zone), lasts) };
+  }
+
+  /** The weekday names under a block of several days. */
+  private dayLabels(origin: number, line: Timeline) {
+    const format = new Intl.DateTimeFormat(this.uiLanguage, { weekday: "short", timeZone: this.zone });
+    return dayParts(line)
+      .filter((part) => part.to - part.from >= 180) // a sliver of a day has no room for its name
+      .map((part) => ({
+        at: percent(line, (part.from + part.to) / 2),
+        label: format.format(new Date(origin + ((part.from + part.to) / 2) * 60000)),
+      }));
+  }
+
+  /** The sky of the block from Home Assistant's sun: day, night and the twilight between. "" when it is not known. */
+  private sky(line: Timeline): string {
+    const sun = this.hass.states["sun.sun"]?.attributes;
+    if (!sun?.next_rising || !sun?.next_setting) return "";
+    const rise = minuteOfDay(new Date(sun.next_rising), this.zone);
+    const set = minuteOfDay(new Date(sun.next_setting), this.zone);
+    const colour = { night: "var(--sc-night)", day: "var(--sc-day)" };
+    const stops = skyStops(line, rise, set).map((s) => `${colour[s.tone]} ${s.at.toFixed(2)}%`);
+    return `linear-gradient(${this.dir === "rtl" ? "to left" : "to right"}, ${stops.join(", ")})`;
+  }
+
+  /**
+   * One shared scale for every row: when Shabbat starts and ends at the two edges, and under
+   * them the hours (one night) or the names of the days (a holiday of several days).
+   */
+  private axis() {
+    const block = this.block();
+    if (!block) return nothing;
+    const { line } = block;
+    const origin = block.entryMs - line.entry * 60000;
+    const hour = new Intl.DateTimeFormat(this.uiLanguage, { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: this.zone });
+    const multi = isMultiDay(line);
+    const labels = multi ? this.dayLabels(origin, line) : hourTicks(line);
+    return html`<div class="l-axis" aria-hidden="true">
+      <div class="l-axis-pad"></div>
+      <div class="l-axis-scale">
+        <span class="l-edge" style="inset-inline-start:${percent(line, line.entry)}%">${t("view.candles")} ${hour.format(new Date(block.entryMs))}</span>
+        <span class="l-edge end" style="inset-inline-end:${100 - percent(line, line.exit)}%">${t("view.havdalah")} ${hour.format(new Date(block.entryMs + block.lasts * 60000))}</span>
+        <div class="l-ticks">
+          ${labels.map((tick) => html`<span class=${multi ? "c" : ""} style="inset-inline-start:${tick.at}%">${tick.label}</span>`)}
+        </div>
+      </div>
     </div>`;
   }
 
   /**
-   * When Shabbat or the holiday starts and ends, and how long to go. Shown even in kiosk mode,
-   * because on a wall tablet this is what people look for first.
+   * The thin timeline of one clock: the "on" ranges, repeated on every day of the block, lit on
+   * the sky; a line at each midnight and a marker for now. A holiday of two days is a longer strip.
    */
-  private timesCard() {
+  private strip(ranges: StripRange[]) {
+    const block = this.block();
+    const line = block?.line ?? buildTimeline(null, null);
+    const origin = block ? block.entryMs - line.entry * 60000 : 0;
+    const nowRel = block ? (new Date(this.snapshot!.now).getTime() - origin) / 60000 : -1;
+    const sky = block ? this.sky(line) : "";
+    return html`<div class="l-strip" aria-hidden="true">
+      <div class="l-track" style=${sky ? `background:${sky}` : ""}>
+        ${block && !sky
+          ? html`<span class="l-band" style="inset-inline-start:${percent(line, line.entry)}%;width:${percent(line, line.exit) - percent(line, line.entry)}%"></span>`
+          : nothing}
+        ${stripSegments(ranges, line).map(
+          (seg) => html`<span class="l-seg" style="inset-inline-start:${seg.start}%;width:${seg.width}%${seg.color ? `;background:${seg.color}` : ""}"></span>`,
+        )}
+        ${block
+          ? dayParts(line).slice(1).map((part) => html`<span class="l-sep" style="inset-inline-start:${percent(line, part.from)}%"></span>`)
+          : nothing}
+        ${block && nowRel >= line.entry && nowRel <= line.exit
+          ? html`<span class="l-now" style="inset-inline-start:${percent(line, nowRel)}%"></span>`
+          : nothing}
+      </div>
+    </div>`;
+  }
+
+  /** A real switch for "active this Shabbat". */
+  private activeSwitch(skipped: boolean, disabled: boolean, onChange: (active: boolean) => void) {
+    return html`<button type="button" role="switch" class="l-switch" aria-checked=${!skipped}
+      aria-label=${t("view.active_this_shabbat")} title=${t("view.active_this_shabbat")}
+      ?disabled=${disabled} @click=${() => onChange(skipped)}>
+      <span class="l-knob"></span>
+    </button>`;
+  }
+
+  private lightCard(options: {
+    key: string;
+    kind: EditKind;
+    id: string;
+    name: string;
+    sentence: string;
+    on: boolean;
+    skipped: boolean;
+    ranges: StripRange[];
+    switchDisabled: boolean;
+    onSwitch: (active: boolean) => void;
+    /** The round clock of this card. */
+    visual: unknown;
+    /** The rest of the details. */
+    body: unknown;
+  }) {
+    const open = this.expanded.has(options.key);
+    const clock = this.drawing === "clock";
+    return html`<div class="l-card ${options.skipped ? "dim" : ""} ${open ? "open" : ""}">
+      <div class="l-head">
+        <span class="l-dot ${options.on ? "on" : ""}" aria-hidden="true"></span>
+        <div class="l-title">
+          <div class="l-name">${options.name}</div>
+          <div class="l-sub">${options.sentence}</div>
+        </div>
+        ${this.can("admin")
+          ? html`<button class="l-icon" title=${t("view.edit")} aria-label=${t("view.edit")}
+              @click=${() => this.openEditor(options.kind, options.id)}>✎</button>`
+          : nothing}
+        <span class="l-sw">
+          <span class="l-swtext">${options.skipped ? t("toggle.skipped") : t("toggle.active")}</span>
+          ${this.activeSwitch(options.skipped, options.switchDisabled, options.onSwitch)}
+        </span>
+      </div>
+      ${clock ? html`<div class="l-clock">${options.visual}</div>` : this.strip(options.ranges)}
+      <button class="l-toggle" aria-expanded=${open} title=${open ? t("ui.less") : t("ui.details")}
+        aria-label=${open ? t("ui.less") : t("ui.details")} @click=${() => this.toggleOpen(options.key)}>
+        <span class="l-toggle-text">${open ? t("ui.less") : t("ui.details")}</span>
+        <span class="l-chev" aria-hidden="true">${open ? "▴" : "▾"}</span>
+      </button>
+      ${open ? html`<div class="l-body">${clock ? nothing : options.visual}${options.body}</div>` : nothing}
+    </div>`;
+  }
+
+  private zoneCard(zone: ZoneView) {
+    const snap = this.snapshot!;
+    const nowMinute = minuteOfDay(new Date(snap.now), this.zone);
+    const locked = this.zoneLock(zone);
+    const ranges: StripRange[] =
+      zone.mode === "always_on" ? [{ from: "00:00", to: "24:00" }] : zone.on_ranges;
+    return this.lightCard({
+      key: `zone:${zone.id}`,
+      kind: "zone",
+      id: zone.id,
+      name: zone.name,
+      sentence: this.zoneSentence(zone, nowMinute),
+      on: zone.on_now && !locked,
+      skipped: zone.skipped,
+      ranges,
+      switchDisabled: !this.can("member") || this.started(),
+      onSwitch: (active) => this.skip("zone", zone.id, !active),
+      visual: this.zoneDial(zone),
+      body: html`${zone.skipped
+          ? html`<div class="muted">${zone.skip_behavior_now === "off" ? t("view.skip_off") : t("view.skip_none")}</div>`
+          : nothing}
+        ${this.scheduleList(this.zoneItems(zone, nowMinute), zone.mode === "always_on" ? t("view.always_on") : "")}
+        <div class="muted">${this.lightsText(zone)}: ${[...zone.rooms, ...this.lightNames(zone)].join(", ") || "-"}</div>`,
+    });
+  }
+
+  private deviceCard(device: DeviceView) {
+    const snap = this.snapshot!;
+    const nowMinute = minuteOfDay(new Date(snap.now), this.zone);
+    const plain = adapterOf(device.entity_id) === "onoff" && !device.cycle;
+    const ranges: StripRange[] =
+      device.mode === "always"
+        ? [{ from: "00:00", to: "24:00", color: WINDOW_COLORS[0] }]
+        : device.mode === "schedule"
+          ? device.windows
+              .map((w, index) => ({ w, index }))
+              .filter(({ w }) => !plain || w.settings.on !== false)
+              .map(({ w, index }) => ({
+                from: w.from,
+                to: w.to,
+                color: plain ? undefined : WINDOW_COLORS[index % WINDOW_COLORS.length],
+              }))
+          : [];
+    const state = device.entity_id ? this.hass.states[device.entity_id]?.state : undefined;
+    return this.lightCard({
+      key: `device:${device.id}`,
+      kind: "device",
+      id: device.id,
+      name: device.name,
+      sentence: this.deviceSentence(device, nowMinute),
+      on: state === "on" || (!!device.window_now && state !== "off"),
+      skipped: device.skipped,
+      ranges,
+      switchDisabled: !this.can("member") || this.started() || !device.enabled,
+      onSwitch: (active) => this.skip("device", device.id, !active),
+      visual: this.deviceClock(device),
+      body: html`${device.cycle ? cycleStatus(device.cycle_status) : nothing}
+        ${device.skipped
+          ? html`<div class="muted">${device.skip_behavior_now === "off" ? t("view.skip_off_device") : t("view.skip_none")}</div>`
+          : nothing}
+        ${this.scheduleList(this.deviceItems(device), this.deviceNote(device))}
+        ${state ? html`<div class="muted">${state}</div>` : nothing}`,
+    });
+  }
+
+  /** The top of the page: Shabbat times big, the home / away answer, nothing else. */
+  private hero() {
     const snap = this.snapshot!;
     const entry = snap.cycle?.entry_at ?? snap.next_entry;
     const exit = snap.cycle?.exit_at ?? snap.next_exit;
-    if (!entry || !exit) return nothing;
     const { holiday, parasha } = snap.calendar;
-    const title = holiday
-      ? holiday
-      : parasha
-        ? `${t("view.shabbat")} · ${parasha}`
-        : t("view.shabbat");
-    const started = new Date(snap.now).getTime() >= new Date(entry).getTime();
-    const slot = (label: string, iso: string, note: string, nightfall = false) => html`<div class="time">
+    const title = holiday ? holiday : parasha ? `${t("view.shabbat")} · ${parasha}` : t("view.shabbat");
+    const started = !!entry && new Date(snap.now).getTime() >= new Date(entry).getTime();
+    const slot = (label: string, iso: string, note: string, nightfall = false) => html`<div class="l-time">
       <span class="muted">${label}</span>
       <strong>${formatWhen(iso, this.zone, this.uiLanguage)}</strong>
-      <span>${hebrewDate(iso, this.zone, this.uiLanguage, nightfall)}</span>
-      ${note ? html`<span class="muted">${note}</span>` : nothing}
+      <span class="muted">${hebrewDate(iso, this.zone, this.uiLanguage, nightfall)}${note ? ` · ${note}` : ""}</span>
     </div>`;
-    return html`<div class="card times" aria-label=${title}>
-      <div class="times-title">🕯️ ${title}</div>
-      <div class="times-row">
-        ${slot(t("view.candles"), entry, started ? "" : countdown(snap.now, entry, this.uiLanguage))}
-        ${slot(t("view.havdalah"), exit, started ? countdown(snap.now, exit, this.uiLanguage) : "", true)}
-      </div>
+    const decide = (plan: "home" | "away") => this.run(() => this.api.call("set_plan", { plan }));
+    const plan = snap.status.plan;
+    const phones = snap.phones
+      .map((p) => `${p.name}: ${t(`presence.${p.presence ?? "unknown"}`)}`)
+      .join(" · ");
+    return html`<section class="l-hero" aria-label=${title}>
+      <div class="l-kicker">🕯️ ${title} <span class="badge">${t(`phase.${snap.status.phase}`)}</span></div>
+      ${entry && exit
+        ? html`<div class="l-times">
+            ${slot(t("view.candles"), entry, started ? "" : countdown(snap.now, entry, this.uiLanguage))}
+            ${slot(t("view.havdalah"), exit, started ? countdown(snap.now, exit, this.uiLanguage) : "", true)}
+          </div>`
+        : nothing}
+      ${this.manyDays()}
+      ${this.kiosk
+        ? nothing
+        : html`<div class="l-who">
+            ${this.can("member")
+              ? html`<span class="seg" role="radiogroup" aria-label=${t("view.decision")}>
+                  ${(["home", "away"] as const).map(
+                    (value) => html`<button type="button" role="radio" aria-checked=${plan === value}
+                      class=${plan === value ? "chosen" : ""} ?disabled=${this.started()}
+                      @click=${() => decide(value)}>${t(`plan.${value}`)}</button>`,
+                  )}
+                </span>`
+              : html`<span>${t("view.decision")}: <strong>${t(`plan.${plan}`)}</strong></span>`}
+            ${phones ? html`<span class="muted">${phones}</span>` : nothing}
+          </div>`}
+    </section>`;
+  }
+
+  /** A holiday of two or three days in a row: say so, and that every day follows the same schedule. */
+  private manyDays() {
+    const block = this.block();
+    if (!block || !isMultiDay(block.line)) return nothing;
+    const days = Math.round(block.lasts / 1440);
+    return html`<div class="l-days"><span class="badge">${t("light.days", { count: days })}</span>
+      <span class="muted">${t("light.same_each_day")}</span></div>`;
+  }
+
+  /** Timeline or round clock, for all the cards at once. */
+  private drawingSwitch() {
+    return segToggle({
+      label: t("view.mode"),
+      value: this.drawing === "timeline",
+      onChange: (timeline) => {
+        this.drawing = timeline ? "timeline" : "clock";
+        try {
+          localStorage.setItem(DRAWING_KEY, this.drawing);
+        } catch {
+          /* private mode: the choice then lasts until the page is closed */
+        }
+      },
+      trueText: t("view.mode.timeline"),
+      falseText: t("view.mode.clock"),
+    });
+  }
+
+  private bar() {
+    const snap = this.snapshot!;
+    return html`<header class="l-bar">
+      ${this.renderMenuButton()}
+      <h1>${t("view.title")}</h1>
+      <span class="l-grow"></span>
+      ${this.can("admin")
+        ? html`<button class=${this.arranging ? "primary" : ""} @click=${() => (this.arranging = !this.arranging)}>
+            ↕ ${this.arranging ? t("view.done_arranging") : t("view.arrange")}${!this.arranging && snap.hidden.length
+              ? ` · ${t("view.hidden_count", { count: snap.hidden.length })}`
+              : ""}
+          </button>`
+        : nothing}
+      <details class="more">
+        <summary aria-label=${t("ui.more")} title=${t("ui.more")}>⋯</summary>
+        <div class="more-pop">${this.renderLanguagePicker()}</div>
+      </details>
+    </header>`;
+  }
+
+  private renderPage(snap: State) {
+    return html`<div class="page l-page">
+      ${this.error ? html`<div class="error">${this.error}</div>` : nothing}
+      ${this.kiosk ? nothing : this.bar()}
+      ${snap.status.dry_run ? html`<div class="l-dry">${t("view.dry_run")}</div>` : nothing}
+      ${this.hero()}
+      <div class="l-tools">${this.drawingSwitch()}</div>
+      ${this.drawing === "timeline"
+        ? html`<div class="l-board">${this.axis()}${this.clocks()}</div>`
+        : html`<div class="l-grid">${this.clocks()}</div>`}
+      ${snap.order.length === 0 ? html`<div class="card muted">${t("view.no_zones")}</div>` : nothing}
+      ${this.kiosk ? nothing : this.checklist()}
     </div>`;
   }
 
@@ -615,20 +1125,7 @@ export class ShabbatClockView extends ShabbatBase {
       return this.error ? html`<div class="error">${this.error}</div>` : nothing;
     }
     if (this.snapshot.role === "none") return html`<div class="page">${this.noAccess()}</div>`;
-    const snap = this.snapshot;
-    return html`<div class="page">
-      ${this.error ? html`<div class="error">${this.error}</div>` : nothing}
-      ${this.kiosk ? nothing : this.statusBar()} ${this.timesCard()}
-      <div class="layout">
-        <div class="grid">
-          ${this.clocks()}
-          ${snap.order.length === 0
-            ? html`<div class="card muted">${t("view.no_zones")}</div>`
-            : nothing}
-        </div>
-        ${this.kiosk ? nothing : html`<div class="side">${this.checklist()}</div>`}
-      </div>
-    </div>`;
+    return this.renderPage(this.snapshot);
   }
 }
 

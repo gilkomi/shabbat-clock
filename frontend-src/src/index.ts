@@ -52,7 +52,7 @@ const w = window as unknown as { customCards?: Array<Record<string, unknown>> };
 w.customCards = w.customCards ?? [];
 w.customCards.push({
   type: "shabbat-clock-view-card",
-  name: "Shabbat Clock",
+  name: "Shabbat Clock (new look)",
   description: "All the Shabbat clocks at once",
   preview: false,
 });

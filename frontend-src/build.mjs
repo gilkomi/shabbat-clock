@@ -1,6 +1,7 @@
 import { build } from "esbuild";
 import { cpSync, mkdirSync, rmSync } from "node:fs";
 
+// The new look is built next to the classic one, never over it. To switch, see README.md here.
 const out = "../custom_components/shabbat_clock/frontend";
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });

@@ -1,6 +1,5 @@
 node_modules/
 frontend-src/e2e/shots/
-frontend-next/e2e/shots/
 *.pyc
 __pycache__/
 .pytest_cache/

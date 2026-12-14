@@ -127,7 +127,7 @@ export class TabClocks extends TabBase {
           onChange: (v) => this.setBy(v ? "room" : "type"),
           trueText: t("clocks.by_room"),
           falseText: t("clocks.by_type"),
-        })}<shabbatx-help topic="group_by"></shabbatx-help>
+        })}<shabbat-help topic="group_by"></shabbat-help>
       </div>
       ${groups.map(
         (g) => html`<h3>${this.groupTitle(g)}</h3>
@@ -172,10 +172,10 @@ export class TabClocks extends TabBase {
     return keyed(
       key,
       sel.kind === "zone"
-        ? html`<shabbatx-tab-zones hideList .openNew=${sel.id === ""} .selectId=${sel.id}
-            .api=${this.api} .snapshot=${this.snapshot} .hass=${this.hass}></shabbatx-tab-zones>`
-        : html`<shabbatx-tab-devices hideList .openNew=${sel.id === ""} .selectId=${sel.id}
-            .api=${this.api} .snapshot=${this.snapshot} .hass=${this.hass}></shabbatx-tab-devices>`,
+        ? html`<shabbat-tab-zones hideList .openNew=${sel.id === ""} .selectId=${sel.id}
+            .api=${this.api} .snapshot=${this.snapshot} .hass=${this.hass}></shabbat-tab-zones>`
+        : html`<shabbat-tab-devices hideList .openNew=${sel.id === ""} .selectId=${sel.id}
+            .api=${this.api} .snapshot=${this.snapshot} .hass=${this.hass}></shabbat-tab-devices>`,
     );
   }
 
@@ -184,4 +184,4 @@ export class TabClocks extends TabBase {
       <div class="two">${this.list()}${this.editor()}</div>`;
   }
 }
-safeDefine("shabbatx-tab-clocks", TabClocks);
+safeDefine("shabbat-tab-clocks", TabClocks);

@@ -87,6 +87,100 @@ export class TabBase extends LitElement {
       shabbat-dial {
         max-width: 360px;
       }
+      h2,
+      h3 {
+        font-size: 1em;
+        font-weight: 600;
+        margin: 16px 0 6px;
+      }
+      label.field {
+        font-size: 0.9em;
+        color: var(--secondary-text-color);
+      }
+      label.field input,
+      label.field select {
+        color: var(--primary-text-color);
+        font-size: 1.05em;
+      }
+      ul.pick li {
+        padding: 9px 12px;
+        border-radius: 10px;
+      }
+      ul.pick li:hover:not(.selected) {
+        background: var(--sc-soft);
+      }
+      .warn,
+      .notice {
+        color: var(--primary-text-color);
+        border-radius: 12px;
+        padding: 8px 12px;
+      }
+      .warn {
+        border-inline-start: 4px solid var(--warning-color, #f4b400);
+        background: color-mix(in srgb, var(--warning-color, #f4b400) 14%, transparent);
+      }
+      .notice {
+        border-inline-start: 4px solid var(--success-color, #43a047);
+        background: color-mix(in srgb, var(--success-color, #43a047) 14%, transparent);
+      }
+      /* the windows of a device: the list takes the room beside the ring, fields stay side by side */
+      .wins {
+        flex: 1 1 360px;
+        min-width: 0;
+      }
+      .wins label.field {
+        flex: 0 1 120px;
+      }
+      /* the rarely needed part of a form is folded away */
+      details.adv {
+        border: 1px solid var(--sc-line);
+        border-radius: 12px;
+        padding: 0 14px;
+        margin: 12px 0;
+      }
+      details.adv > summary {
+        cursor: pointer;
+        padding: 10px 0;
+        font-weight: 600;
+        list-style: none;
+      }
+      details.adv > summary::-webkit-details-marker {
+        display: none;
+      }
+      details.adv > summary::before {
+        content: "▸ ";
+        color: var(--secondary-text-color);
+      }
+      details.adv[open] > summary::before {
+        content: "▾ ";
+      }
+      details.adv[open] {
+        padding-bottom: 12px;
+      }
+      /* settings written as a list: the words on one side, the control on the other */
+      .fields {
+        display: grid;
+        gap: 4px;
+        max-width: 620px;
+      }
+      .fields label.field {
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: center;
+        gap: 16px;
+        padding: 8px 0;
+        border-bottom: 1px solid var(--sc-line);
+        font-size: 1em;
+        color: var(--primary-text-color);
+        flex: none;
+      }
+      .fields .tog {
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: center;
+        padding: 8px 0;
+        gap: 16px;
+      }
       /* nothing may push the page wider than a phone, whatever the translation length */
       :host {
         min-width: 0;

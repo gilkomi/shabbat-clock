@@ -14,6 +14,8 @@ import {
   type CoverChoice,
   type Field,
 } from "./device-fields.ts";
+import "./help-icon.ts";
+import type { HelpTopic } from "./help-topics.ts";
 import { cycleConfig, cycleStatus } from "./cycle-editor.ts";
 import {
   canStartCycle,
@@ -27,6 +29,7 @@ import {
 } from "./cycle-fields.ts";
 import { arcPath, parseHHMM, DEFAULT_DISPLAY } from "./dial-logic.ts";
 import { t } from "./i18n.ts";
+import { timeField } from "./time-field.ts";
 import { TabBase } from "./tab-base.ts";
 import { segToggle } from "./toggle.ts";
 
@@ -118,8 +121,19 @@ const fromDevice = (d: DeviceView): Draft => ({
   ackCycle: false,
 });
 
+const BEHAVIOUR_HELP: Record<string, HelpTopic> = {
+  outside_behavior: "device_outside",
+  entry_behavior: "device_entry",
+  exit_action: "device_exit",
+  away_action: "device_away",
+  skip_behavior: "device_skip",
+};
+
 export class TabDevices extends TabBase {
   @property() selectId = "";
+  /** Set by the combined clocks tab: its own list replaces this one. */
+  @property({ type: Boolean }) hideList = false;
+  @property({ type: Boolean }) openNew = false;
   @state() private draft: Draft | null = null;
   @state() private found: Found[] = [];
   @state() private filter = "";
@@ -130,6 +144,10 @@ export class TabDevices extends TabBase {
   @state() private powerSensors: PowerSensor[] = [];
   @state() private showAll = false;
   @state() private cycleSuggestion: { profile: string; cycle: Record<string, any>; notes: string[] } | null = null;
+
+  protected firstUpdated(): void {
+    if (this.openNew && !this.draft && !this.picking) void this.startAdding();
+  }
 
   protected updated(): void {
     if (this.selectId && !this.draft && !this.picking) {
@@ -379,12 +397,11 @@ export class TabDevices extends TabBase {
     };
     return html`<h3>${t("settings.windows")}</h3>
       <div class="row">${this.ring(d)}
-        <div>
+        <div class="wins">
           ${d.windows.map(
             (w, i) => html`<div class="row" style="border-inline-start:6px solid ${COLORS[i % COLORS.length]};padding-inline-start:6px">
-              <input type="time" step="900" .value=${w.from} @change=${(e: Event) => update(i, { ...w, from: (e.target as HTMLInputElement).value })} />
-              <input type="time" step="900" .value=${w.to === "24:00" ? "00:00" : w.to}
-                @change=${(e: Event) => update(i, { ...w, to: (e.target as HTMLInputElement).value })} />
+              ${timeField(w.from, t("cycle.from"), (v) => update(i, { ...w, from: v }))}
+              ${timeField(w.to, t("cycle.to"), (v) => update(i, { ...w, to: v }))}
               ${this.settingsForm(w.settings, (s) => update(i, { ...w, settings: s }))}
               <button class="danger" @click=${() => this.patch({ windows: d.windows.filter((_, n) => n !== i) })}>✕</button>
             </div>`,
@@ -422,10 +439,8 @@ export class TabDevices extends TabBase {
         <div>
           ${d.windows.map(
             (w, i) => html`<div class="row" style="border-inline-start:6px solid ${COLORS[i % COLORS.length]};padding-inline-start:6px">
-              <label class="field">${t("cycle.from")}<input type="time" step="900" .value=${w.from}
-                @change=${(e: Event) => update(i, { ...w, from: (e.target as HTMLInputElement).value })} /></label>
-              <label class="field">${t("cycle.to")}<input type="time" step="900" .value=${w.to === "24:00" ? "00:00" : w.to}
-                @change=${(e: Event) => update(i, { ...w, to: (e.target as HTMLInputElement).value })} /></label>
+              <div class="field">${t("cycle.from")}${timeField(w.from, t("cycle.from"), (v) => update(i, { ...w, from: v }))}</div>
+              <div class="field">${t("cycle.to")}${timeField(w.to, t("cycle.to"), (v) => update(i, { ...w, to: v }))}</div>
               ${wantsProgram
                 ? programs.length
                   ? html`<label class="field">${t("cycle.program")}
@@ -590,12 +605,11 @@ export class TabDevices extends TabBase {
       <div class="row">
         <label class="field">${t("settings.name")}
           <input .value=${d.name} @input=${(e: Event) => this.patch({ name: (e.target as HTMLInputElement).value })} /></label>
-        <span class="muted">${d.entityId} · ${adapter ?? ""}</span>
         ${canStartCycle(d.entityId)
           ? html`<button @click=${() => this.patch({ cycle: emptyCycle(), windows: [], safety: { class: "appliance", acks: [] } })}>${t("cycle.make_cycle")}</button>`
           : nothing}
         ${segToggle({ value: d.enabled, onChange: (v) => this.patch({ enabled: v }), trueText: t("toggle.enabled"), falseText: t("toggle.disabled") })}
-        <label class="field">${t("device.mode")}
+        <label class="field">${t("device.mode")}<shabbat-help topic="device_mode"></shabbat-help>
           <select @change=${(e: Event) => this.patch({ mode: (e.target as HTMLSelectElement).value })}>
             ${["schedule", "always", "entry_only"].map((m) => html`<option value=${m} ?selected=${d.mode === m}>${t(`device.mode.${m}`)}</option>`)}
           </select></label>
@@ -604,6 +618,10 @@ export class TabDevices extends TabBase {
       ${d.mode === "always"
         ? html`<h3>${t("device.always_settings")}</h3>${this.settingsForm(d.settings, (s) => this.patch({ settings: s }))}`
         : nothing}
+      <details class="adv" ?open=${["heating", "water", "access"].includes(d.safety.class)}>
+        <summary>${t("adv.title")}</summary>
+        <div class="muted">${t("adv.help")}</div>
+        <div class="muted">${t("adv.technical")}: ${d.entityId} · ${adapter ?? ""}</div>
       ${d.mode === "schedule" ? this.behaviour(t("device.outside"), "outside_behavior", ["off", "leave", "set"], "outside_settings") : nothing}
       ${d.mode !== "always" ? this.behaviour(t("device.entry"), "entry_behavior", d.mode === "entry_only" ? ["none", "set"] : ["follow_windows", "none", "set"], "entry_settings") : nothing}
       ${this.behaviour(t("device.exit"), "exit_action", ["none", "off", "set"], "exit_settings")}
@@ -611,7 +629,7 @@ export class TabDevices extends TabBase {
       ${this.behaviour(t("device.skip"), "skip_behavior", ["off", "none"])}
       ${compressor
         ? html`<div class="row">
-            <label class="field">${t("device.min_off")}<input type="number" style="width:80px" .value=${String(d.guard.min_off_minutes ?? 0)}
+            <label class="field">${t("device.min_off")}<shabbat-help topic="device_guard"></shabbat-help><input type="number" style="width:80px" .value=${String(d.guard.min_off_minutes ?? 0)}
               @change=${(e: Event) => this.patch({ guard: { ...d.guard, min_off_minutes: Number((e.target as HTMLInputElement).value) } })} /></label>
             <label class="field">${t("device.min_on")}<input type="number" style="width:80px" .value=${String(d.guard.min_on_minutes ?? 0)}
               @change=${(e: Event) => this.patch({ guard: { ...d.guard, min_on_minutes: Number((e.target as HTMLInputElement).value) } })} /></label>
@@ -627,10 +645,11 @@ export class TabDevices extends TabBase {
             })}>${s.entity_id}</button>`)}</div>`
         : nothing}
       ${this.actionRows("lead_actions", d)}
-      ${segToggle({ label: t("device.suspend_windows"), value: d.suspend_windows_during_native, onChange: (v) => this.patch({ suspend_windows_during_native: v }), trueText: t("toggle.yes"), falseText: t("toggle.no") })}
+      ${segToggle({ label: t("device.suspend_windows"), value: d.suspend_windows_during_native, onChange: (v) => this.patch({ suspend_windows_during_native: v }), trueText: t("toggle.yes"), falseText: t("toggle.no") })}<shabbat-help topic="device_suspend_windows"></shabbat-help>
       <h3>${t("device.exit_actions")}</h3>
       ${this.actionRows("exit_actions", d)}
       ${this.safety(d)}
+      </details>
       <div class="row">
         <button class="primary" ?disabled=${!d.name.trim()} @click=${() => this.save()}>${t("settings.save")}</button>
         ${d.id
@@ -646,7 +665,7 @@ export class TabDevices extends TabBase {
     const set = (changes: Record<string, any>) => this.patch({ guard: { ...d.guard, ...changes } });
     const sensor: string = d.guard.idle_entity ?? "";
     const unit = sensor ? (this.hass.states[sensor]?.attributes?.unit_of_measurement ?? "") : "";
-    return html`<h3>${t("device.idle_title")}</h3>
+    return html`<h3>${t("device.idle_title")}<shabbat-help topic="device_idle"></shabbat-help></h3>
       <div class="muted">${t("device.idle_help")}</div>
       ${d.id && this.snapshot?.devices.find((x) => x.id === d.id)?.waiting_idle ? html`<div class="warn">${t("device.idle_waiting_now")}</div>` : nothing}
       <div class="row">
@@ -703,8 +722,8 @@ export class TabDevices extends TabBase {
   protected render() {
     const devices = this.snapshot.devices;
     return html`${this.feedback()}
-      <div class="two">
-        <div class="card">
+      <div class=${this.hideList ? "" : "two"}>
+        <div class="card" style=${this.hideList ? "display:none" : ""}>
           <ul class="pick">
             ${devices.map((d) => html`<li class=${this.draft?.id === d.id ? "selected" : ""} @click=${() => this.edit(d)}>
               ${d.name} <span @click=${(e: Event) => e.stopPropagation()}>${segToggle({ value: d.enabled, onChange: (v) => this.quickEnable(d, v), trueText: t("toggle.enabled"), falseText: t("toggle.disabled") })}</span><br /><span class="muted">${d.entity_id}</span></li>`)}

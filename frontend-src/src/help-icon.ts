@@ -111,4 +111,4 @@ export class HelpIcon extends LitElement {
         : nothing}`;
   }
 }
-safeDefine("shabbatx-help", HelpIcon);
+safeDefine("shabbat-help", HelpIcon);
