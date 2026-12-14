@@ -4,6 +4,11 @@ Versions follow [Semantic Versioning](https://semver.org/). Before 1.0 a minor v
 change stored data; the store is migrated automatically and an export (Settings, Diagnostics)
 is always possible first.
 
+## 0.8.3
+
+* **Help icons (new settings page):** a small ? next to the settings of the General tab, the melody, and the zone and device editors. Hover, focus or click it to read what the setting does; Esc closes it. The texts are in English and Hebrew.
+* **Per-light choice moved into the zone:** in the new settings page the light-by-light table is now under *Advanced* in each light clock, showing that clock's lights and the lights that belong to no clock yet.
+
 ## 0.8.2
 
 * **One list for all clocks (new settings page):** the zones and devices tabs are one tab, *My clocks*: lights and devices together, grouped by room or by type with a switch to choose, an Enabled/Disabled switch on every row, and a *New clock* button that first asks what you want to control. The classic page is unchanged.

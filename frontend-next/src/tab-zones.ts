@@ -1,3 +1,4 @@
+import "./help-icon.ts";
 import { safeDefine } from "./define.ts";
 import { html, nothing } from "lit";
 import { property, state } from "lit/decorators.js";
@@ -195,7 +196,7 @@ export class TabZones extends TabBase {
         /></label>
         ${segToggle({ value: draft.enabled, onChange: (v) => this.patch({ enabled: v }), trueText: t("toggle.enabled"), falseText: t("toggle.disabled") })}
         <label class="field"
-          >${t("zone.mode")}
+          >${t("zone.mode")}<shabbatx-help topic="zone_mode"></shabbatx-help>
           <select .value=${draft.mode} @change=${(e: Event) => this.patch({ mode: (e.target as HTMLSelectElement).value as Draft["mode"] })}>
             <option value="schedule" ?selected=${draft.mode === "schedule"}>${t("zone.mode.schedule")}</option>
             <option value="always_on" ?selected=${draft.mode === "always_on"}>${t("zone.mode.always_on")}</option>
@@ -232,7 +233,7 @@ export class TabZones extends TabBase {
           <div class="muted">${t("adv.help")}</div>
           <div class="row">
             <label class="field"
-              >${t("zone.entry_behavior")}
+              >${t("zone.entry_behavior")}<shabbatx-help topic="zone_entry"></shabbatx-help>
               <select @change=${(e: Event) => this.patch({ entry_behavior: (e.target as HTMLSelectElement).value })}>
                 ${["follow_dial", "on", "off"].map(
                   (v) => html`<option value=${v} ?selected=${draft.entry_behavior === v}>${t(`zone.entry.${v}`)}</option>`,
@@ -240,7 +241,7 @@ export class TabZones extends TabBase {
               </select></label
             >
             <label class="field"
-              >${t("zone.exit_action")}
+              >${t("zone.exit_action")}<shabbatx-help topic="zone_exit"></shabbatx-help>
               <select @change=${(e: Event) => this.patch({ exit_action: (e.target as HTMLSelectElement).value })}>
                 ${["none", "on", "off"].map(
                   (v) => html`<option value=${v} ?selected=${draft.exit_action === v}>${t(`zone.exit.${v}`)}</option>`,
@@ -248,7 +249,7 @@ export class TabZones extends TabBase {
               </select></label
             >
             <label class="field"
-              >${t("zone.skip_behavior")}
+              >${t("zone.skip_behavior")}<shabbatx-help topic="zone_skip"></shabbatx-help>
               <select @change=${(e: Event) => this.patch({ skip_behavior: (e.target as HTMLSelectElement).value })}>
                 ${["off", "none"].map(
                   (v) => html`<option value=${v} ?selected=${draft.skip_behavior === v}>${t(`zone.skip.${v}`)}</option>`,
@@ -272,6 +273,13 @@ export class TabZones extends TabBase {
             ? html`<h3>${t("settings.lights")}</h3>
                 <div class="muted">${myLights.map((l) => l.name).join(", ")}</div>`
             : nothing}
+          ${this.hideList && draft.id
+            ? html`<details class="adv">
+                <summary>${t("zone.lights_adv")}</summary>
+                <div class="muted">${t("zone.lights_adv_help")}</div>
+                ${this.lightTable(this.lights.filter((l) => l.zone === draft.id || l.zone === null), true)}
+              </details>`
+            : nothing}
         </div>
       </div>
       <div class="row">
@@ -285,14 +293,14 @@ export class TabZones extends TabBase {
     </div>`;
   }
 
-  private lightTable() {
-    if (this.lights.length === 0) return nothing;
+  private lightTable(rows: LightRow[] = this.lights, inline = false) {
+    if (rows.length === 0) return nothing;
     const zones = this.snapshot.zones;
-    return html`<div class="card">
-      <h3>${t("settings.lights_table")}</h3>
+    return html`<div class=${inline ? "" : "card"}>
+      ${inline ? nothing : html`<h3>${t("settings.lights_table")}</h3>`}
       <table>
         <tr><th>${t("settings.light")}</th><th>${t("settings.room")}</th><th>${t("settings.zone")}</th></tr>
-        ${this.lights.map((light) => {
+        ${rows.map((light) => {
           const value = light.override === "__none__" ? "" : light.override === null ? "__none__" : light.override;
           return html`<tr>
             <td>${light.name}</td>
@@ -326,7 +334,7 @@ export class TabZones extends TabBase {
         </div>
         ${this.draft ? this.editor(this.draft) : html`<div class="card muted">${t("settings.pick_zone")}</div>`}
       </div>
-      ${this.lightTable()}`;
+      ${this.hideList ? nothing : this.lightTable()}`;
   }
 }
 

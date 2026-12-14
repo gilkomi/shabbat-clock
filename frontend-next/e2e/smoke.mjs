@@ -422,6 +422,26 @@ for (const name of ["display", "phones", "devices", "away", "checklist", "users"
   }
   await tab.screenshot({ path: `${shots}settings-${name}-he.png` });
 }
+// ---- the "?" help icon explains a setting on hover and on click
+await goTab(tab, "general");
+const helpShown = await tab.evaluate(async () => {
+  const general = document.querySelector("shabbatx-clock-settings-panel").shadowRoot.querySelector("shabbatx-tab-general");
+  const icon = general.shadowRoot.querySelector("shabbatx-help");
+  const button = icon.shadowRoot.querySelector("button");
+  button.dispatchEvent(new MouseEvent("mouseenter"));
+  await new Promise((r) => setTimeout(r, 100));
+  const hover = icon.shadowRoot.querySelector(".bubble")?.textContent.trim().length > 20;
+  button.dispatchEvent(new MouseEvent("mouseleave"));
+  await new Promise((r) => setTimeout(r, 100));
+  const closed = !icon.shadowRoot.querySelector(".bubble");
+  button.click();
+  await new Promise((r) => setTimeout(r, 100));
+  const pinned = !!icon.shadowRoot.querySelector(".bubble");
+  button.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+  await new Promise((r) => setTimeout(r, 100));
+  return { hover, closed, pinned, escaped: !icon.shadowRoot.querySelector(".bubble") };
+});
+check(helpShown.hover && helpShown.closed && helpShown.pinned && helpShown.escaped, "the ? opens on hover, closes when the mouse leaves, stays open on click and closes with Esc");
 // ---- on / off is a visible two-way toggle, not a tick box
 const toggled = await open("he", "shabbatx-clock-settings-panel", undefined, {}, "?edit=device:plug");
 await toggled.waitForTimeout(600);

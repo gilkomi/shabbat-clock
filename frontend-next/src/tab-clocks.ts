@@ -7,6 +7,7 @@ import { groupClocks, type ClockGroup, type ClockKind, type ClockRow, type Group
 import { t } from "./i18n.ts";
 import { TabBase } from "./tab-base.ts";
 import { segToggle } from "./toggle.ts";
+import "./help-icon.ts";
 import "./tab-devices.ts";
 import "./tab-zones.ts";
 
@@ -126,7 +127,7 @@ export class TabClocks extends TabBase {
           onChange: (v) => this.setBy(v ? "room" : "type"),
           trueText: t("clocks.by_room"),
           falseText: t("clocks.by_type"),
-        })}
+        })}<shabbatx-help topic="group_by"></shabbatx-help>
       </div>
       ${groups.map(
         (g) => html`<h3>${this.groupTitle(g)}</h3>

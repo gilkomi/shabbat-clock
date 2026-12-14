@@ -2,6 +2,7 @@ import { html, nothing } from "lit";
 import { state } from "lit/decorators.js";
 import { safeDefine } from "./define.ts";
 import "./entity-list.ts";
+import "./help-icon.ts";
 import { t } from "./i18n.ts";
 import type { Option } from "./option-filter.ts";
 import { TabBase } from "./tab-base.ts";
@@ -113,8 +114,8 @@ export class MelodySection extends TabBase {
         onChange: (v) => this.change({ [`melody_${kind}_enabled`]: v }),
         trueText: t("toggle.yes"),
         falseText: t("toggle.no"),
-      })}
-      <label class="field">${t("melody.when")}
+      })}<shabbatx-help topic="melody_enabled"></shabbatx-help>
+      <label class="field">${t("melody.when")}<shabbatx-help topic="melody_when"></shabbatx-help>
         <select @change=${(e: Event) => setOffset((e.target as HTMLSelectElement).value as When, Math.abs(offset) || 5)}>
           ${(["before", "at", "after"] as When[]).map(
             (w) => html`<option value=${w} ?selected=${when === w}>${whenText(kind, w)}</option>`,
@@ -125,7 +126,7 @@ export class MelodySection extends TabBase {
         : html`<label class="field">${t("melody.minutes")}
             <input type="number" min="1" max="180" step="1" style="width:90px" .value=${String(Math.abs(offset))}
               @change=${(e: Event) => setOffset(when, Number((e.target as HTMLInputElement).value))} /></label>`}
-      <label class="field">${t("melody.file")}
+      <label class="field">${t("melody.file")}<shabbatx-help topic="melody_file"></shabbatx-help>
         <select @change=${(e: Event) => this.change({ [`melody_${kind}_file`]: (e.target as HTMLSelectElement).value })}>
           <option value="" ?selected=${file === ""}>${t("melody.default")}</option>
           ${this.files.map((f) => html`<option value=${f.name} ?selected=${file === f.name}>${f.name}</option>`)}
@@ -139,14 +140,14 @@ export class MelodySection extends TabBase {
     return html`<h3>${t("melody.title")}</h3>
       <p class="muted">${t("melody.help")}</p>
       ${this.feedback()}
-      <label class="field">${t("melody.devices")}</label>
+      <label class="field">${t("melody.devices")}<shabbatx-help topic="melody_devices"></shabbatx-help></label>
       <shabbatx-entity-list
         .options=${this.players()}
         .value=${(s.melody_players as string[] | undefined) ?? []}
         @value-changed=${(e: CustomEvent) => this.change({ melody_players: e.detail.value })}
       ></shabbatx-entity-list>
       <div class="row">
-        <label class="field">${t("melody.volume")}
+        <label class="field">${t("melody.volume")}<shabbatx-help topic="melody_volume"></shabbatx-help>
           <input type="number" min="0" max="100" step="5" style="width:90px" .value=${String(s.melody_volume ?? 0)}
             @change=${(e: Event) => this.change({ melody_volume: Number((e.target as HTMLInputElement).value) })} /></label>
         <span class="muted">${t("melody.volume_help")}</span>

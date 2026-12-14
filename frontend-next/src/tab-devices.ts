@@ -14,6 +14,8 @@ import {
   type CoverChoice,
   type Field,
 } from "./device-fields.ts";
+import "./help-icon.ts";
+import type { HelpTopic } from "./help-topics.ts";
 import { cycleConfig, cycleStatus } from "./cycle-editor.ts";
 import {
   canStartCycle,
@@ -118,6 +120,14 @@ const fromDevice = (d: DeviceView): Draft => ({
   cycle: d.cycle ? cycleFromServer(d.cycle) : null,
   ackCycle: false,
 });
+
+const BEHAVIOUR_HELP: Record<string, HelpTopic> = {
+  outside_behavior: "device_outside",
+  entry_behavior: "device_entry",
+  exit_action: "device_exit",
+  away_action: "device_away",
+  skip_behavior: "device_skip",
+};
 
 export class TabDevices extends TabBase {
   @property() selectId = "";
@@ -599,7 +609,7 @@ export class TabDevices extends TabBase {
           ? html`<button @click=${() => this.patch({ cycle: emptyCycle(), windows: [], safety: { class: "appliance", acks: [] } })}>${t("cycle.make_cycle")}</button>`
           : nothing}
         ${segToggle({ value: d.enabled, onChange: (v) => this.patch({ enabled: v }), trueText: t("toggle.enabled"), falseText: t("toggle.disabled") })}
-        <label class="field">${t("device.mode")}
+        <label class="field">${t("device.mode")}<shabbatx-help topic="device_mode"></shabbatx-help>
           <select @change=${(e: Event) => this.patch({ mode: (e.target as HTMLSelectElement).value })}>
             ${["schedule", "always", "entry_only"].map((m) => html`<option value=${m} ?selected=${d.mode === m}>${t(`device.mode.${m}`)}</option>`)}
           </select></label>
@@ -619,7 +629,7 @@ export class TabDevices extends TabBase {
       ${this.behaviour(t("device.skip"), "skip_behavior", ["off", "none"])}
       ${compressor
         ? html`<div class="row">
-            <label class="field">${t("device.min_off")}<input type="number" style="width:80px" .value=${String(d.guard.min_off_minutes ?? 0)}
+            <label class="field">${t("device.min_off")}<shabbatx-help topic="device_guard"></shabbatx-help><input type="number" style="width:80px" .value=${String(d.guard.min_off_minutes ?? 0)}
               @change=${(e: Event) => this.patch({ guard: { ...d.guard, min_off_minutes: Number((e.target as HTMLInputElement).value) } })} /></label>
             <label class="field">${t("device.min_on")}<input type="number" style="width:80px" .value=${String(d.guard.min_on_minutes ?? 0)}
               @change=${(e: Event) => this.patch({ guard: { ...d.guard, min_on_minutes: Number((e.target as HTMLInputElement).value) } })} /></label>
@@ -635,7 +645,7 @@ export class TabDevices extends TabBase {
             })}>${s.entity_id}</button>`)}</div>`
         : nothing}
       ${this.actionRows("lead_actions", d)}
-      ${segToggle({ label: t("device.suspend_windows"), value: d.suspend_windows_during_native, onChange: (v) => this.patch({ suspend_windows_during_native: v }), trueText: t("toggle.yes"), falseText: t("toggle.no") })}
+      ${segToggle({ label: t("device.suspend_windows"), value: d.suspend_windows_during_native, onChange: (v) => this.patch({ suspend_windows_during_native: v }), trueText: t("toggle.yes"), falseText: t("toggle.no") })}<shabbatx-help topic="device_suspend_windows"></shabbatx-help>
       <h3>${t("device.exit_actions")}</h3>
       ${this.actionRows("exit_actions", d)}
       ${this.safety(d)}
@@ -655,7 +665,7 @@ export class TabDevices extends TabBase {
     const set = (changes: Record<string, any>) => this.patch({ guard: { ...d.guard, ...changes } });
     const sensor: string = d.guard.idle_entity ?? "";
     const unit = sensor ? (this.hass.states[sensor]?.attributes?.unit_of_measurement ?? "") : "";
-    return html`<h3>${t("device.idle_title")}</h3>
+    return html`<h3>${t("device.idle_title")}<shabbatx-help topic="device_idle"></shabbatx-help></h3>
       <div class="muted">${t("device.idle_help")}</div>
       ${d.id && this.snapshot?.devices.find((x) => x.id === d.id)?.waiting_idle ? html`<div class="warn">${t("device.idle_waiting_now")}</div>` : nothing}
       <div class="row">

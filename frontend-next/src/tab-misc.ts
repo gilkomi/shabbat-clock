@@ -5,6 +5,8 @@ import { DEFAULT_DISPLAY, minuteOfDay, rangesToPins, type DialDisplay } from "./
 import "./entity-list.ts";
 import { t } from "./i18n.ts";
 import type { Option } from "./option-filter.ts";
+import "./help-icon.ts";
+import type { HelpTopic } from "./help-topics.ts";
 import "./melody-section.ts";
 import "./shabbat-dial.ts";
 import { TabBase } from "./tab-base.ts";
@@ -330,23 +332,23 @@ export class TabGeneral extends TabBase {
       <div class="card">
         <h3>${t("general.section_timing")}</h3>
         <div class="fields">
-          ${NUMBERS.map(([key, min, max, step]) => html`<label class="field">${t(`general.${key}`)}
+          ${NUMBERS.map(([key, min, max, step]) => html`<label class="field">${t(`general.${key}`)}<shabbatx-help .topic=${key as HelpTopic}></shabbatx-help>
             <input type="number" min=${min} max=${max} step=${step} style="width:110px" .value=${String(s[key])}
               @change=${(e: Event) => this.change({ [key]: Number((e.target as HTMLInputElement).value) })} /></label>`)}
         </div>
         <h3>${t("general.section_behavior")}</h3>
         <div class="fields">
-          <label class="field">${t("general.no_answer_policy")}
+          <label class="field">${t("general.no_answer_policy")}<shabbatx-help topic="no_answer_policy"></shabbatx-help>
             <select @change=${(e: Event) => this.change({ no_answer_policy: (e.target as HTMLSelectElement).value })}>
               ${["safe", "home", "away"].map((v) => html`<option value=${v} ?selected=${s.no_answer_policy === v}>${t(`general.policy.${v}`)}</option>`)}
             </select></label>
-          <label class="field">${t("general.restart_policy")}
+          <label class="field">${t("general.restart_policy")}<shabbatx-help topic="restart_policy"></shabbatx-help>
             <select @change=${(e: Event) => this.change({ restart_policy: (e.target as HTMLSelectElement).value })}>
               ${["keep", "reapply"].map((v) => html`<option value=${v} ?selected=${s.restart_policy === v}>${t(`general.restart.${v}`)}</option>`)}
             </select></label>
-          ${segToggle({ label: t("general.quiet"), value: s.quiet_during_shabbat, onChange: (v) => this.change({ quiet_during_shabbat: v }), trueText: t("toggle.yes"), falseText: t("toggle.no") })}
+          ${segToggle({ label: t("general.quiet"), value: s.quiet_during_shabbat, onChange: (v) => this.change({ quiet_during_shabbat: v }), trueText: t("toggle.yes"), falseText: t("toggle.no") })}<shabbatx-help topic="quiet"></shabbatx-help>
         </div>
-        <h3>${t("general.suspend_automations")}</h3>
+        <h3>${t("general.suspend_automations")}<shabbatx-help topic="suspend_automations"></shabbatx-help></h3>
         <p class="muted">${t("general.suspend_help")}</p>
         <shabbatx-entity-list
           .options=${this.automations}
