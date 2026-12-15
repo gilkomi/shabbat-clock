@@ -537,6 +537,29 @@ for (const [name, element] of [["phones", "shabbat-tab-phones"], ["users", "shab
 }
 await phone.context().close();
 
+// ---- the clock editor: a full-screen sheet on a phone (no scrolling past the list), beside the list on a desktop
+const sheetInfo = (page) => page.evaluate(() => {
+  const clocks = document.querySelector("shabbat-clock-settings-panel").shadowRoot.querySelector("shabbat-tab-clocks");
+  const sheet = clocks?.shadowRoot?.querySelector(".sheet");
+  if (!sheet) return null;
+  const box = sheet.getBoundingClientRect();
+  return { position: getComputedStyle(sheet).position, top: box.top, left: box.left, width: box.width, height: box.height, vw: innerWidth, vh: innerHeight };
+});
+const sheetPhone = await open("en", "shabbat-clock-settings-panel", { width: 360, height: 800 }, { hasTouch: true, isMobile: true }, "?edit=zone:main");
+await sheetPhone.waitForTimeout(400);
+const onPhone = await sheetInfo(sheetPhone);
+check(onPhone !== null && onPhone.position === "fixed" && onPhone.top === 0 && onPhone.left === 0 && onPhone.width >= onPhone.vw - 1 && onPhone.height >= onPhone.vh - 1, `phone: the clock editor is a full-screen sheet (${JSON.stringify(onPhone)})`);
+await sheetPhone.screenshot({ path: `${shots}phone-sheet.png` });
+await sheetPhone.evaluate(() => document.querySelector("shabbat-clock-settings-panel").shadowRoot.querySelector("shabbat-tab-clocks").shadowRoot.querySelector(".sheet-bar button").click());
+await sheetPhone.waitForTimeout(250);
+check((await sheetInfo(sheetPhone)) === null, "phone: the close button closes the sheet and shows the list again");
+await sheetPhone.context().close();
+const sheetDesktop = await open("en", "shabbat-clock-settings-panel", undefined, {}, "?edit=zone:main");
+await sheetDesktop.waitForTimeout(400);
+const onDesktop = await sheetInfo(sheetDesktop);
+check(onDesktop !== null && onDesktop.position !== "fixed", "desktop: the clock editor stays beside the list");
+await sheetDesktop.context().close();
+
 // ---- a viewer must not get the settings page content
 const viewerTab = await open("en", "shabbat-clock-settings-panel");
 await viewerTab.evaluate(() => { window.snapshot.role = "viewer"; });

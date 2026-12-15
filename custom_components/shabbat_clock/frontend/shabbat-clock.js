@@ -485,6 +485,29 @@ var Gi=Object.defineProperty;var Zi=Object.getOwnPropertyDescriptor;var u=(n,i,e
       th {
         overflow-wrap: break-word;
       }
+      /* the clock editor: a full-screen sheet on a phone, beside the list on a wide screen */
+      .sheet-bar {
+        display: none;
+      }
+      @media (max-width: 899px) {
+        .sheet {
+          position: fixed;
+          inset: 0;
+          z-index: 20;
+          overflow-y: auto;
+          box-sizing: border-box;
+          padding: 8px 12px 24px;
+          background: var(--primary-background-color, #fafafa);
+        }
+        .sheet-bar {
+          display: flex;
+          position: sticky;
+          top: 0;
+          z-index: 1;
+          padding: 8px 0;
+          background: var(--primary-background-color, #fafafa);
+        }
+      }
       /* on a phone a table row becomes a small card: nothing is squeezed into a narrow column */
       @media (max-width: 640px) {
         table.cards,
@@ -1119,10 +1142,16 @@ var Gi=Object.defineProperty;var Zi=Object.getOwnPropertyDescriptor;var u=(n,i,e
               <button @click=${()=>this.startNew("device")}>${a("clocks.new_device")}</button>
             </div>
           </div>`:l`<button @click=${()=>this.choosingNew=!0}>＋ ${a("clocks.new")}</button>`}
-    </div>`}editor(){let e=this.selected,t=l`<div class="card muted">${a("clocks.pick")}</div>`;if(!e||!(e.id===""||(e.kind==="zone"?this.snapshot.zones.some(o=>o.id===e.id):this.snapshot.devices.some(o=>o.id===e.id))))return t;let r=`${e.kind}:${e.id}:${e.serial}`;return li(r,e.kind==="zone"?l`<shabbat-tab-zones hideList .openNew=${e.id===""} .selectId=${e.id}
+    </div>`}hasEditor(){let e=this.selected;return e?e.id===""||(e.kind==="zone"?this.snapshot.zones.some(t=>t.id===e.id):this.snapshot.devices.some(t=>t.id===e.id)):!1}editor(){let e=this.selected;if(!e||!this.hasEditor())return l`<div class="card muted">${a("clocks.pick")}</div>`;let t=`${e.kind}:${e.id}:${e.serial}`;return li(t,e.kind==="zone"?l`<shabbat-tab-zones hideList .openNew=${e.id===""} .selectId=${e.id}
             .api=${this.api} .snapshot=${this.snapshot} .hass=${this.hass}></shabbat-tab-zones>`:l`<shabbat-tab-devices hideList .openNew=${e.id===""} .selectId=${e.id}
-            .api=${this.api} .snapshot=${this.snapshot} .hass=${this.hass}></shabbat-tab-devices>`)}render(){return l`${this.feedback()}
-      <div class="two">${this.list()}${this.editor()}</div>`}};u([f()],Y.prototype,"selectKind",2),u([f()],Y.prototype,"selectId",2),u([m()],Y.prototype,"by",2),u([m()],Y.prototype,"selected",2),u([m()],Y.prototype,"choosingNew",2);v("shabbat-tab-clocks",Y);function V(n,i){if(!/^[a-z_]+\.[\w]+$/.test(i))return i;let e=n?.[i]?.attributes?.friendly_name;return typeof e=="string"&&e?e:i}function $t(n){return n.toLocaleLowerCase().normalize("NFKD").replace(/[\u0300-\u036f\u0591-\u05c7]/g,"").replace(/[_\-.]+/g," ").trim()}function Oi(n,i,e=[]){let t=$t(i).split(/\s+/).filter(Boolean),s=new Set(e),r=o=>$t(o.name).startsWith(t[0]??"")?0:1;return n.filter(o=>!s.has(o.id)).filter(o=>{let d=$t(`${o.name} ${o.sub??""}`);return t.every(c=>d.includes(c))}).sort((o,d)=>t.length?r(o)-r(d):0)}var _t=60,G=class extends E{constructor(){super(...arguments);this.options=[];this.value=[];this.disabled=!1;this.adding=!1;this.query=""}static{this.styles=k`
+            .api=${this.api} .snapshot=${this.snapshot} .hass=${this.hass}></shabbat-tab-devices>`)}closeEditor(){this.selected=null}render(){let e=this.hasEditor();return l`${this.feedback()}
+      <div class="two">
+        ${this.list()}
+        ${e?l`<div class="sheet" role="dialog" aria-modal="true" @keydown=${t=>t.key==="Escape"&&this.closeEditor()}>
+              <div class="sheet-bar"><button @click=${()=>this.closeEditor()}>✕ ${a("settings.close")}</button></div>
+              ${this.editor()}
+            </div>`:this.editor()}
+      </div>`}};u([f()],Y.prototype,"selectKind",2),u([f()],Y.prototype,"selectId",2),u([m()],Y.prototype,"by",2),u([m()],Y.prototype,"selected",2),u([m()],Y.prototype,"choosingNew",2);v("shabbat-tab-clocks",Y);function V(n,i){if(!/^[a-z_]+\.[\w]+$/.test(i))return i;let e=n?.[i]?.attributes?.friendly_name;return typeof e=="string"&&e?e:i}function $t(n){return n.toLocaleLowerCase().normalize("NFKD").replace(/[\u0300-\u036f\u0591-\u05c7]/g,"").replace(/[_\-.]+/g," ").trim()}function Oi(n,i,e=[]){let t=$t(i).split(/\s+/).filter(Boolean),s=new Set(e),r=o=>$t(o.name).startsWith(t[0]??"")?0:1;return n.filter(o=>!s.has(o.id)).filter(o=>{let d=$t(`${o.name} ${o.sub??""}`);return t.every(c=>d.includes(c))}).sort((o,d)=>t.length?r(o)-r(d):0)}var _t=60,G=class extends E{constructor(){super(...arguments);this.options=[];this.value=[];this.disabled=!1;this.adding=!1;this.query=""}static{this.styles=k`
     :host {
       display: block;
     }

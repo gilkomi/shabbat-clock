@@ -205,6 +205,29 @@ export class TabBase extends LitElement {
       th {
         overflow-wrap: break-word;
       }
+      /* the clock editor: a full-screen sheet on a phone, beside the list on a wide screen */
+      .sheet-bar {
+        display: none;
+      }
+      @media (max-width: 899px) {
+        .sheet {
+          position: fixed;
+          inset: 0;
+          z-index: 20;
+          overflow-y: auto;
+          box-sizing: border-box;
+          padding: 8px 12px 24px;
+          background: var(--primary-background-color, #fafafa);
+        }
+        .sheet-bar {
+          display: flex;
+          position: sticky;
+          top: 0;
+          z-index: 1;
+          padding: 8px 0;
+          background: var(--primary-background-color, #fafafa);
+        }
+      }
       /* on a phone a table row becomes a small card: nothing is squeezed into a narrow column */
       @media (max-width: 640px) {
         table.cards,

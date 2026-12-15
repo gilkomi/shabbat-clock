@@ -158,16 +158,21 @@ export class TabClocks extends TabBase {
     </div>`;
   }
 
-  private editor() {
+  /** Whether the clock being edited (or a new one) is still there. */
+  private hasEditor(): boolean {
     const sel = this.selected;
-    const placeholder = html`<div class="card muted">${t("clocks.pick")}</div>`;
-    if (!sel) return placeholder;
-    const exists =
+    if (!sel) return false;
+    return (
       sel.id === "" ||
       (sel.kind === "zone"
         ? this.snapshot.zones.some((z) => z.id === sel.id)
-        : this.snapshot.devices.some((d) => d.id === sel.id));
-    if (!exists) return placeholder;
+        : this.snapshot.devices.some((d) => d.id === sel.id))
+    );
+  }
+
+  private editor() {
+    const sel = this.selected;
+    if (!sel || !this.hasEditor()) return html`<div class="card muted">${t("clocks.pick")}</div>`;
     const key = `${sel.kind}:${sel.id}:${sel.serial}`;
     return keyed(
       key,
@@ -179,9 +184,24 @@ export class TabClocks extends TabBase {
     );
   }
 
+  private closeEditor(): void {
+    this.selected = null;
+  }
+
   protected render() {
+    // On a phone the editor is a full-screen sheet over the list (nobody should have to scroll
+    // past the whole list to find it); on a wide screen it stays beside the list.
+    const editing = this.hasEditor();
     return html`${this.feedback()}
-      <div class="two">${this.list()}${this.editor()}</div>`;
+      <div class="two">
+        ${this.list()}
+        ${editing
+          ? html`<div class="sheet" role="dialog" aria-modal="true" @keydown=${(e: KeyboardEvent) => e.key === "Escape" && this.closeEditor()}>
+              <div class="sheet-bar"><button @click=${() => this.closeEditor()}>✕ ${t("settings.close")}</button></div>
+              ${this.editor()}
+            </div>`
+          : this.editor()}
+      </div>`;
   }
 }
 safeDefine("shabbat-tab-clocks", TabClocks);

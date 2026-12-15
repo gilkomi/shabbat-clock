@@ -4,6 +4,10 @@ Versions follow [Semantic Versioning](https://semver.org/). Before 1.0 a minor v
 change stored data; the store is migrated automatically and an export (Settings, Diagnostics)
 is always possible first.
 
+## 0.9.2
+
+* **Editing a clock on a phone:** tapping a clock opens its editor as a full-screen sheet with a Close button at the top, instead of below the whole list. On a wide screen the editor stays beside the list as before. Esc also closes the sheet.
+
 ## 0.9.1
 
 * **Settings on a phone:** the phones, users, checklist, clock-order and log tables turn into one small card per row on a narrow screen, so names are no longer squeezed into a letter-wide column and the buttons no longer wrap. The shown/hidden switch no longer breaks its labels.
