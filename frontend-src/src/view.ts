@@ -1,4 +1,5 @@
 import { safeDefine } from "./define.ts";
+import { friendlyName } from "./names.ts";
 import { css, html, nothing } from "lit";
 import { property, state } from "lit/decorators.js";
 import type { DeviceView, State, ZoneView } from "./api.ts";
@@ -700,7 +701,7 @@ export class ShabbatClockView extends ShabbatBase {
         .nowMinute=${common.nowMinute}
         .entryMinute=${common.entryMinute}
         .exitMinute=${common.exitMinute}
-        .label=${device.name}
+        .label=${friendlyName(this.hass?.states, device.name)}
         .subLabel=${subLabel}
         .locked=${locked}
       ></shabbat-dial>`;
@@ -718,7 +719,7 @@ export class ShabbatClockView extends ShabbatBase {
       .entryMinute=${common.entryMinute}
       .exitMinute=${common.exitMinute}
       .activeWindow=${device.window_now}
-      .label=${device.name}
+      .label=${friendlyName(this.hass?.states, device.name)}
       .subLabel=${device.mode === "schedule" ? subLabel : ""}
       .locked=${locked}
     ></shabbat-window-ring>`;
@@ -951,7 +952,7 @@ export class ShabbatClockView extends ShabbatBase {
       key: `device:${device.id}`,
       kind: "device",
       id: device.id,
-      name: device.name,
+      name: friendlyName(this.hass?.states, device.name),
       sentence: this.deviceSentence(device, nowMinute),
       on: state === "on" || (!!device.window_now && state !== "off"),
       skipped: device.skipped,

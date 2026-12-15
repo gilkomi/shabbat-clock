@@ -1,3 +1,4 @@
+import { friendlyName } from "./names.ts";
 import { safeDefine } from "./define.ts";
 import { html, nothing } from "lit";
 import { state } from "lit/decorators.js";
@@ -20,7 +21,7 @@ export class TabDisplay extends TabBase {
     const item = kindOf(key) === "zone"
       ? this.snapshot.zones.find((z) => z.id === id)
       : this.snapshot.devices.find((d) => d.id === id);
-    return item?.name ?? key;
+    return item ? friendlyName(this.hass?.states, item.name) : key;
   }
 
   private saveOrder(order: string[]) {
@@ -38,9 +39,9 @@ export class TabDisplay extends TabBase {
     return html`<div class="card">
       <h3>${t("order.title")}</h3>
       <p class="muted">${t("order.help")}</p>
-      <table>
+      <table class="cards">
         ${order.map((key, index) => html`<tr>
-          <td>${this.clockName(key)} <span class="badge">${t(kindOf(key) === "zone" ? "order.zone" : "order.device")}</span></td>
+          <td class="name">${this.clockName(key)} <span class="badge">${t(kindOf(key) === "zone" ? "order.zone" : "order.device")}</span></td>
           <td>
             <button ?disabled=${index === 0} aria-label=${t("order.up")} title=${t("order.up")}
               @click=${() => this.saveOrder(moveKey(order, key, -1))}>↑</button>
@@ -114,13 +115,13 @@ export class TabPhones extends TabBase {
     return html`${this.feedback()}
       <div class="card">
         <p class="muted">${t("phone.language_note")}</p>
-        <table>
+        <table class="cards">
           <tr><th>${t("settings.name")}</th><th>${t("phone.notify")}</th><th>${t("phone.presence")}</th><th></th></tr>
           ${this.phones.map((p) => html`<tr>
-            <td>${p.name}</td>
-            <td>${segToggle({ value: p.receive_notifications, onChange: (v) => this.save({ ...p, receive_notifications: v }), trueText: t("toggle.yes"), falseText: t("toggle.no") })}</td>
-            <td>${segToggle({ value: p.counts_for_presence, onChange: (v) => this.save({ ...p, counts_for_presence: v }), trueText: t("toggle.yes"), falseText: t("toggle.no") })}</td>
-            <td>
+            <td class="name">${p.name}</td>
+            <td data-label=${t("phone.notify")}>${segToggle({ value: p.receive_notifications, onChange: (v) => this.save({ ...p, receive_notifications: v }), trueText: t("toggle.yes"), falseText: t("toggle.no") })}</td>
+            <td data-label=${t("phone.presence")}>${segToggle({ value: p.counts_for_presence, onChange: (v) => this.save({ ...p, counts_for_presence: v }), trueText: t("toggle.yes"), falseText: t("toggle.no") })}</td>
+            <td class="actions">
               <button @click=${() => this.run(() => this.api.call("phone/test_notify", { phone_id: p.id }), t("settings.test_sent"))}>${t("settings.test")}</button>
               <button class="danger" @click=${async () => {
                 if (confirm(t("settings.confirm_delete", { name: p.name })) && (await this.run(() => this.api.call("phone/remove", { phone_id: p.id })))) await this.load();
@@ -176,11 +177,11 @@ export class TabAway extends TabBase {
         ${this.preview
           ? html`<h3>${t("away.preview")}</h3>
               ${Object.entries(this.preview.rooms as Record<string, string[]>).map(([room, lights]) => html`<div><strong>${room || "—"}</strong>
-                <span class="muted">${lights.join(", ")}</span></div>`)}
-              ${this.preview.protected.length ? html`<div class="muted">${t("away.protected")}: ${this.preview.protected.join(", ")}</div>` : nothing}`
+                <span class="muted">${lights.map((id) => friendlyName(this.hass?.states, id)).join(", ")}</span></div>`)}
+              ${this.preview.protected.length ? html`<div class="muted">${t("away.protected")}: ${this.preview.protected.map((id: string) => friendlyName(this.hass?.states, id)).join(", ")}</div>` : nothing}`
           : nothing}
         <h3>${t("away.devices")}</h3>
-        ${this.snapshot.devices.map((d) => html`<div>${d.name}: <span class="badge">${t(`device.opt.${d.away_action}`)}</span></div>`)}
+        ${this.snapshot.devices.map((d) => html`<div><bdi>${friendlyName(this.hass?.states, d.name)}</bdi>: <span class="badge">${t(`device.opt.${d.away_action}`)}</span></div>`)}
       </div>`;
   }
 }
@@ -255,15 +256,15 @@ export class TabUsers extends TabBase {
     return html`${this.feedback()}
       <div class="card">
         <p class="muted">${t("users.help")}</p>
-        <table>
+        <table class="cards">
           <tr><th>${t("settings.name")}</th><th>${t("users.role")}</th><th>${t("users.language")}</th></tr>
-          ${this.users.map((u) => html`<tr><td>${u.name}</td><td>
+          ${this.users.map((u) => html`<tr><td class="name">${u.name}</td><td data-label=${t("users.role")}>
             ${u.ha_admin
               ? html`<span class="badge">${t("role.admin")}</span> <span class="muted">${t("users.ha_admin")}</span>`
               : html`<select @change=${async (e: Event) => {
                   if (await this.run(() => this.api.call("users/set_role", { user: u.id, role: (e.target as HTMLSelectElement).value }), t("settings.saved"))) await this.load();
                 }}>${roles.map((r) => html`<option value=${r} ?selected=${u.role === r}>${t(`role.${r}`)}</option>`)}</select>`}
-          </td><td>
+          </td><td data-label=${t("users.language")}>
             <select @change=${async (e: Event) => {
               if (await this.run(() => this.api.call("users/set_language", { user: u.id, language: (e.target as HTMLSelectElement).value }), t("settings.saved"))) await this.load();
             }}>
@@ -414,7 +415,7 @@ export class TabDiagnostics extends TabBase {
               ${this.report.unassigned_lights.length ? html`<div class="muted">${t("diag.unassigned")}: ${this.report.unassigned_lights.join(", ")}</div>` : nothing}`
           : nothing}
         ${this.log.length
-          ? html`<table>${this.log.map((e) => html`<tr><td class="muted">${new Date(e.ts).toLocaleString(this.snapshot.ui_language || this.hass.language, { timeZone: this.snapshot.time_zone })}</td><td>${e.event}</td>
+          ? html`<table class="cards log">${this.log.map((e) => html`<tr><td class="muted">${new Date(e.ts).toLocaleString(this.snapshot.ui_language || this.hass.language, { timeZone: this.snapshot.time_zone })}</td><td class="name" title=${e.event}>${e.event.replaceAll("_", " ")}</td>
               <td class="muted">${Object.entries(e).filter(([k]) => k !== "ts" && k !== "event").map(([k, v]) => `${k}=${typeof v === "object" ? JSON.stringify(v) : v}`).join(" ")}</td></tr>`)}</table>`
           : nothing}
       </div>`;

@@ -65,6 +65,7 @@ export const segToggleStyles = `
     border: 0;
     border-radius: 0;
     padding: 5px 14px;
+    white-space: nowrap;
     background: var(--card-background-color, #fff);
     color: var(--primary-text-color);
   }

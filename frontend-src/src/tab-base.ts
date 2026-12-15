@@ -203,7 +203,52 @@ export class TabBase extends LitElement {
       }
       td,
       th {
-        overflow-wrap: anywhere;
+        overflow-wrap: break-word;
+      }
+      /* on a phone a table row becomes a small card: nothing is squeezed into a narrow column */
+      @media (max-width: 640px) {
+        table.cards,
+        table.cards tbody,
+        table.cards tr,
+        table.cards td {
+          display: block;
+          width: 100%;
+          box-sizing: border-box;
+        }
+        table.cards tr:has(> th) {
+          display: none;
+        }
+        table.cards tr {
+          padding: 8px 0;
+          border-bottom: 1px solid var(--divider-color, #ddd);
+        }
+        table.cards td {
+          border: 0;
+          padding: 4px 0;
+        }
+        table.cards td[data-label] {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 12px;
+        }
+        table.cards td[data-label]::before {
+          content: attr(data-label);
+          color: var(--secondary-text-color);
+          flex: none;
+        }
+        table.cards td.name {
+          font-weight: 600;
+        }
+        table.cards td.actions {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 8px;
+        }
+        table.cards.log td.name {
+          font-weight: 600;
+          overflow-wrap: anywhere;
+        }
       }
       label.field {
         min-width: 0;

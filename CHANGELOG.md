@@ -4,6 +4,11 @@ Versions follow [Semantic Versioning](https://semver.org/). Before 1.0 a minor v
 change stored data; the store is migrated automatically and an export (Settings, Diagnostics)
 is always possible first.
 
+## 0.9.1
+
+* **Settings on a phone:** the phones, users, checklist, clock-order and log tables turn into one small card per row on a narrow screen, so names are no longer squeezed into a letter-wide column and the buttons no longer wrap. The shown/hidden switch no longer breaks its labels.
+* **Names instead of ids:** the "not home" lists and the clock cards show the friendly name of an entity (for example the light's name instead of `light.0x8c65...`), and file formats in the melody help read correctly in Hebrew.
+
 ## 0.9.0
 
 * **One look only:** the new pages replaced the classic ones. The sidebar shows *Shabbat Clock* and *Shabbat Clock settings* again (the "(new)" pair is gone, and so are the `-next` addresses). The dashboard card keeps its name, `custom:shabbat-clock-view-card`, now with the new design.

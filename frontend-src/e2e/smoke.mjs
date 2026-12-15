@@ -521,6 +521,22 @@ for (const element of ["shabbat-clock-view-panel", "shabbat-clock-settings-panel
   await long.context().close();
 }
 
+// ---- on a phone a table row is a small card: a name is never squeezed into a letter-wide column
+const phone = await open("en", "shabbat-clock-settings-panel", { width: 360, height: 800 }, { hasTouch: true, isMobile: true });
+for (const [name, element] of [["phones", "shabbat-tab-phones"], ["users", "shabbat-tab-users"], ["diagnostics", "shabbat-tab-diagnostics"]]) {
+  await goTab(phone, name);
+  await phone.screenshot({ path: `${shots}phone-${name}.png` });
+  const cell = await phone.evaluate((tag) => {
+    const tab = document.querySelector("shabbat-clock-settings-panel").shadowRoot.querySelector(tag);
+    const td = tab?.shadowRoot?.querySelector("table.cards td.name");
+    if (!td) return null;
+    const box = td.getBoundingClientRect();
+    return { width: box.width, height: box.height };
+  }, element);
+  check(cell === null || (cell.width > 200 && cell.height < 60), `phone width: a row of the ${name} table is a card, not a squeezed column (${cell ? Math.round(cell.width) + "x" + Math.round(cell.height) : "no rows"})`);
+}
+await phone.context().close();
+
 // ---- a viewer must not get the settings page content
 const viewerTab = await open("en", "shabbat-clock-settings-panel");
 await viewerTab.evaluate(() => { window.snapshot.role = "viewer"; });

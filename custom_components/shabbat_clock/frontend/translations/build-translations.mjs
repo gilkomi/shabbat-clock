@@ -411,7 +411,7 @@ const T = {
   "melody.try": ["Try it","נסו"],
   "melody.library": ["My melodies","המנגינות שלי"],
   "melody.upload": ["Upload a melody","העלאת מנגינה"],
-  "melody.upload_help": ["mp3, wav, ogg, m4a, aac or flac, up to 25 MB. Files are saved on the Home Assistant server.","mp3, wav, ogg, m4a, aac או flac, עד 25MB. הקבצים נשמרים בשרת Home Assistant."],
+  "melody.upload_help": ["mp3, wav, ogg, m4a, aac or flac, up to 25 MB. Files are saved on the Home Assistant server.","mp3, wav, ogg, m4a, aac או flac, הקבצים (mp3, wav, ogg, m4a, aac או flac) עד 25MB, ונשמרים בשרת Home Assistant."],
   "melody.uploaded": ["Uploaded","הועלה"],
   "melody.deleted": ["Deleted","נמחק"],
   "melody.playing": ["Playing","מנגן"],
