@@ -4,6 +4,12 @@ Versions follow [Semantic Versioning](https://semver.org/). Before 1.0 a minor v
 change stored data; the store is migrated automatically and an export (Settings, Diagnostics)
 is always possible first.
 
+## 0.9.3
+
+* **Settings tabs on a phone:** the three rows of tabs became one row that scrolls sideways and keeps the chosen tab in view (about 45px high instead of about 250px).
+* **File pickers:** "Choose file" is a button in the interface language (melody upload, settings import), instead of the browser's English control.
+* **Log:** a user id in the log is shown as the user's name.
+
 ## 0.9.2
 
 * **Editing a clock on a phone:** tapping a clock opens its editor as a full-screen sheet with a Close button at the top, instead of below the whole list. On a wide screen the editor stays beside the list as before. Esc also closes the sheet.

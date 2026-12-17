@@ -184,6 +184,7 @@
   "diag.run_preflight": "בדיקת מוכנות",
   "diag.show_log": "הצגת היומן",
   "diag.export": "ייצוא הגדרות",
+  "file.choose": "בחירת קובץ",
   "diag.import": "ייבוא הגדרות",
   "diag.confirm_import": "להחליף אזורים, מכשירים והגדרות בקובץ?",
   "diag.all_ok": "הכל מוכן",

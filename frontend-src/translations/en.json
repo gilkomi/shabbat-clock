@@ -184,6 +184,7 @@
   "diag.run_preflight": "Check readiness",
   "diag.show_log": "Show the log",
   "diag.export": "Export settings",
+  "file.choose": "Choose file",
   "diag.import": "Import settings",
   "diag.confirm_import": "Replace zones, devices and settings with the file?",
   "diag.all_ok": "Everything is ready",

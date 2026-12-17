@@ -7,3 +7,14 @@ export function friendlyName(
   const friendly = states?.[text]?.attributes?.friendly_name;
   return typeof friendly === "string" && friendly ? friendly : text;
 }
+
+/** The details of a log entry as "key=value" text, with a user id shown as that user's name. */
+export function logDetails(entry: Record<string, unknown>, userNames: Record<string, string>): string {
+  return Object.entries(entry)
+    .filter(([key]) => key !== "ts" && key !== "event")
+    .map(([key, value]) => {
+      const text = typeof value === "object" ? JSON.stringify(value) : String(value);
+      return `${key}=${userNames[text] ?? text}`;
+    })
+    .join(" ");
+}

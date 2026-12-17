@@ -1,3 +1,4 @@
+import { fileButton } from "./file-button.ts";
 import { html, nothing } from "lit";
 import { state } from "lit/decorators.js";
 import { safeDefine } from "./define.ts";
@@ -57,10 +58,7 @@ export class MelodySection extends TabBase {
       .map(([id, s]) => ({ id, name: String(s.attributes.friendly_name ?? id), sub: id }));
   }
 
-  private async upload(event: Event): Promise<void> {
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-    if (!file) return;
+  private async upload(file: File): Promise<void> {
     this.busy = true;
     await this.run(async () => {
       const form = new FormData();
@@ -82,7 +80,6 @@ export class MelodySection extends TabBase {
       await this.loadFiles();
     }, t("melody.uploaded"));
     this.busy = false;
-    input.value = "";
   }
 
   private async deleteFile(name: string): Promise<void> {
@@ -162,9 +159,8 @@ export class MelodySection extends TabBase {
             <button class="danger" @click=${() => this.deleteFile(f.name)}>✕</button></li>`,
         )}
       </ul>
-      <label class="field">${t("melody.upload")}
-        <input type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.aac,.flac" ?disabled=${this.busy}
-          @change=${(e: Event) => this.upload(e)} /></label>
+      <div class="field">${t("melody.upload")}
+        ${fileButton({ label: t("file.choose"), accept: "audio/*,.mp3,.wav,.ogg,.m4a,.aac,.flac", disabled: this.busy, onFile: (file) => this.upload(file) })}</div>
       <p class="muted">${t("melody.upload_help")}</p>`;
   }
 }

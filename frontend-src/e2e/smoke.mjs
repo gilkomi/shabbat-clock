@@ -535,6 +535,20 @@ for (const [name, element] of [["phones", "shabbat-tab-phones"], ["users", "shab
   }, element);
   check(cell === null || (cell.width > 200 && cell.height < 60), `phone width: a row of the ${name} table is a card, not a squeezed column (${cell ? Math.round(cell.width) + "x" + Math.round(cell.height) : "no rows"})`);
 }
+const navBox = await phone.evaluate(() => {
+  const nav = document.querySelector("shabbat-clock-settings-panel").shadowRoot.querySelector("nav.tabs");
+  const active = nav.querySelector("button.active").getBoundingClientRect();
+  return { height: nav.getBoundingClientRect().height, activeVisible: active.left >= 0 && active.right <= innerWidth + 1 };
+});
+check(navBox.height < 90 && navBox.activeVisible, `phone: the tabs are one scrolling row that keeps the chosen tab in view (${Math.round(navBox.height)}px high)`);
+await goTab(phone, "general");
+const nativeFile = await phone.evaluate(() => {
+  const general = document.querySelector("shabbat-clock-settings-panel").shadowRoot.querySelector("shabbat-tab-general");
+  const melody = general?.shadowRoot?.querySelector("shabbat-melody-section");
+  const input = melody?.shadowRoot?.querySelector("input[type=file]");
+  return { found: !!input, shown: input ? input.getBoundingClientRect().width > 0 : false, button: !!melody?.shadowRoot?.querySelector(".file-btn button") };
+});
+check(nativeFile.found && !nativeFile.shown && nativeFile.button, "the file picker is our own button (the browser's English control is hidden)");
 await phone.context().close();
 
 // ---- the clock editor: a full-screen sheet on a phone (no scrolling past the list), beside the list on a desktop

@@ -109,8 +109,38 @@ export class ShabbatClockSettings extends ShabbatBase {
         font-weight: 600;
         border-bottom-color: var(--sc-accent);
       }
+      /* on a phone the tabs are one row that scrolls sideways, not three rows that eat the screen */
+      @media (max-width: 640px) {
+        nav.tabs {
+          flex-wrap: nowrap;
+          gap: 0;
+          overflow-x: auto;
+          scrollbar-width: none;
+        }
+        .grp {
+          flex: none;
+          padding-inline: 6px;
+        }
+        .cap {
+          display: none;
+        }
+        .items {
+          flex-wrap: nowrap;
+        }
+        :host .items button {
+          white-space: nowrap;
+        }
+      }
     `,
   ];
+
+  protected updated(changed: Map<string, unknown>): void {
+    super.updated?.(changed as never);
+    if (changed.has("tab")) {
+      // keep the chosen tab in view when the row scrolls sideways
+      this.renderRoot.querySelector<HTMLElement>("nav.tabs button.active")?.scrollIntoView({ inline: "center", block: "nearest" });
+    }
+  }
 
   private body() {
     const props = { api: this.api, snapshot: this.snapshot!, hass: this.hass };

@@ -205,6 +205,7 @@ const T = {
   "diag.run_preflight": ["Check readiness", "בדיקת מוכנות"],
   "diag.show_log": ["Show the log", "הצגת היומן"],
   "diag.export": ["Export settings", "ייצוא הגדרות"],
+  "file.choose": ["Choose file", "בחירת קובץ"],
   "diag.import": ["Import settings", "ייבוא הגדרות"],
   "diag.confirm_import": ["Replace zones, devices and settings with the file?", "להחליף אזורים, מכשירים והגדרות בקובץ?"],
   "diag.all_ok": ["Everything is ready", "הכל מוכן"],

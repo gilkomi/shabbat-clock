@@ -1,4 +1,5 @@
-import { friendlyName } from "./names.ts";
+import { fileButton } from "./file-button.ts";
+import { friendlyName, logDetails } from "./names.ts";
 import { safeDefine } from "./define.ts";
 import { html, nothing } from "lit";
 import { state } from "lit/decorators.js";
@@ -370,10 +371,17 @@ safeDefine("shabbat-tab-general", TabGeneral);
 export class TabDiagnostics extends TabBase {
   @state() private report: any = null;
   @state() private log: any[] = [];
+  private userNames: Record<string, string> = {};
 
   private async loadLog(): Promise<void> {
     await this.run(async () => {
       this.log = (await this.api.call<any[]>("log", { limit: 100 })).reverse();
+      try {
+        const { users } = await this.api.call<{ users: { id: string; name: string }[] }>("users/list");
+        this.userNames = Object.fromEntries(users.map((u) => [u.id, u.name]));
+      } catch {
+        this.userNames = {}; // the ids stay as they are
+      }
     });
   }
 
@@ -404,10 +412,7 @@ export class TabDiagnostics extends TabBase {
           <button @click=${() => this.loadLog()}>${t("diag.show_log")}</button>
           <button @click=${() => this.download()}>${t("diag.export")}</button>
           <label class="inline"><span class="muted">${t("diag.import")}</span>
-            <input type="file" accept="application/json" @change=${(e: Event) => {
-              const file = (e.target as HTMLInputElement).files?.[0];
-              if (file) void this.upload(file);
-            }} /></label>
+            ${fileButton({ label: t("file.choose"), accept: "application/json", onFile: (file) => void this.upload(file) })}</label>
         </div>
         ${this.report
           ? html`<h3>${this.report.ok ? t("diag.all_ok") : t("diag.problems")}</h3>
@@ -416,7 +421,7 @@ export class TabDiagnostics extends TabBase {
           : nothing}
         ${this.log.length
           ? html`<table class="cards log">${this.log.map((e) => html`<tr><td class="muted">${new Date(e.ts).toLocaleString(this.snapshot.ui_language || this.hass.language, { timeZone: this.snapshot.time_zone })}</td><td class="name" title=${e.event}>${e.event.replaceAll("_", " ")}</td>
-              <td class="muted">${Object.entries(e).filter(([k]) => k !== "ts" && k !== "event").map(([k, v]) => `${k}=${typeof v === "object" ? JSON.stringify(v) : v}`).join(" ")}</td></tr>`)}</table>`
+              <td class="muted">${logDetails(e, this.userNames)}</td></tr>`)}</table>`
           : nothing}
       </div>`;
   }
