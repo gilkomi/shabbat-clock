@@ -4,7 +4,11 @@
 
 A Home Assistant integration that runs your home through Shabbat and Yom Tov.
 
-![The view page: every clock at once, with the times of Shabbat](docs/screenshots/view-page.png)
+![The view page, timeline mode: every clock on one shared axis, over day and night](docs/screenshots/view-timeline.png)
+
+The same page in *Clock* mode:
+
+![The view page, clock mode: a dial for every light zone and device](docs/screenshots/view-page.png)
 
 *(Screenshots show sample data, in Hebrew and English.)*
 
@@ -26,6 +30,8 @@ A Home Assistant integration that runs your home through Shabbat and Yom Tov.
 * **Pauses the automations you choose** while Shabbat is in effect and gives them back afterwards.
 * **Does not depend on a sensor edge** to end Shabbat: the end is *evaluated*, with a watchdog.
   That is the failure that started this project.
+* **Plays a melody** at entry and exit on any media players (a default one is included, or upload your own).
+* **Tells you what failed:** one message after the entry pass lists devices that did not respond, and a sensor counts them.
 * **Checks itself** before Shabbat (readiness check), tells you only if something needs attention,
   and sends one summary when Shabbat ends.
 
@@ -81,7 +87,7 @@ A Home Assistant integration that runs your home through Shabbat and Yom Tov.
 
 ## The view page
 
-Everyone allowed in sees **all the clocks at once**, no tabs and no selector.
+Everyone allowed in sees **all the clocks at once**, no tabs and no selector. A *Timeline | Clock* switch picks the layout: a timeline puts every clock on one shared axis (Shabbat entry to exit, with day and night behind it) so you can compare them at a glance; *Clock* shows a dial per clock. Written for the person who does not know Home Assistant: plain words, one sentence per clock, nothing to configure.
 
 * **Shabbat or the holiday, with times:** the name (with the Torah portion or the holiday), the
   entry and exit with the weekday, the **Gregorian and the Hebrew date**, and a countdown. The Hebrew
@@ -123,7 +129,7 @@ For administrators only (Home Assistant itself refuses it to anyone else, even b
 
 | Tab | What you do |
 |---|---|
-| **Clocks and zones** | Create zones, paint the dial with a finger or a mouse (a quick touch or a drag, also over midnight), pick presets (all on, all off, invert, off 01:00-09:00, evening until midnight), assign rooms (each room in one zone) and give a single light its own zone |
+| **My clocks** | Lights and devices in one list (grouped by room or by type), an Enabled / Disabled switch on every row, *New clock*. Create zones, paint the dial with a finger or a mouse (a quick touch or a drag, also over midnight), pick presets (all on, all off, invert, off 01:00-09:00, evening until midnight), assign rooms (each room in one zone) and give a single light its own zone |
 | **Clock display** | Order of the clocks and which are shown; where 00:00 is, the direction, and a 15 or 30 minute step |
 | **Phones** | Companion App phones, notifications and presence, test message |
 | **Devices** | Add any supported entity, windows with a ring editor, the entry / exit / away / skipped behaviour, actions before and after Shabbat, safety |
@@ -250,7 +256,7 @@ integration page (names, entity ids and user ids are removed).
 
 ## Status
 
-Version 0.7. Tested with 397 backend tests, 51 front-end tests and a browser test (layout, touch,
+Version 0.9. Tested with 408 backend tests, 76 front-end tests and a browser test (layout, touch,
 languages, permissions). It is running in a real home; the first public release is being prepared,
 so expect rough edges and please report them as issues.
 
