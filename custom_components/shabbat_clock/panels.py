@@ -100,8 +100,6 @@ async def async_register_panels(hass: HomeAssistant, settings: dict) -> list[str
     return added
 
 
-
-
 def async_remove_panels(hass: HomeAssistant, paths: list[str], url: str | None) -> None:
     if not paths:
         return

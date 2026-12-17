@@ -900,9 +900,7 @@ class ShabbatCoordinator:
         if failed:
             await self.notifier.send_device_alert("entry_failed", ", ".join(failed), "")
         if unavailable and mode == "all":
-            await self.notifier.send_device_alert(
-                "entry_unavailable", ", ".join(unavailable), ""
-            )
+            await self.notifier.send_device_alert("entry_unavailable", ", ".join(unavailable), "")
         if failed or unavailable:
             self.store.log("entry_failure_alert", failed=failed, unavailable=unavailable, mode=mode)
 
