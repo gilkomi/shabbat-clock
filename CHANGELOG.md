@@ -4,6 +4,13 @@ Versions follow [Semantic Versioning](https://semver.org/). Before 1.0 a minor v
 change stored data; the store is migrated automatically and an export (Settings, Diagnostics)
 is always possible first.
 
+## 0.9.4
+
+* **Security (HACS review):** the `admin` role can no longer be given to a user who is not a Home Assistant administrator (an old stored `admin` counts as `member`).
+* **Import:** every imported device goes through the same checks as saving one, and imported acknowledgements are dropped. A device that needs one is skipped and reported.
+* **Phones:** the `notify` value must look like `notify.<name>`, and the test message always uses the `notify` domain.
+* **README:** installation starts with searching for Shabbat Clock in HACS.
+
 ## 0.9.3
 
 * **Settings tabs on a phone:** the three rows of tabs became one row that scrolls sideways and keeps the chosen tab in view (about 45px high instead of about 250px).
