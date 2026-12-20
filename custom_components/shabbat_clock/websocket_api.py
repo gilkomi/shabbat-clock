@@ -23,11 +23,11 @@ from homeassistant.util import dt as dt_util
 from . import access
 from .access import ROLE_ADMIN, ROLE_MEMBER, ROLE_VIEWER
 from .circuit_engine import UNASSIGNED
+from .config_flow import NOTIFY_PATTERN
 from .config_services import map_cycle_entities, registry_id, resolve_device_fields
 from .const import DEFAULT_SETTINGS, DOMAIN
 from .coordinator import ShabbatCoordinator
 from .cycle import Plan, PlanSource
-from .config_flow import NOTIFY_PATTERN
 from .devices import Device, DeviceError, normalize_device_fields
 from .languages import (
     LanguageError,
