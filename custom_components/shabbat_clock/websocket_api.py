@@ -27,6 +27,7 @@ from .config_services import map_cycle_entities, registry_id, resolve_device_fie
 from .const import DEFAULT_SETTINGS, DOMAIN
 from .coordinator import ShabbatCoordinator
 from .cycle import Plan, PlanSource
+from .config_flow import NOTIFY_PATTERN
 from .devices import Device, DeviceError, normalize_device_fields
 from .languages import (
     LanguageError,
@@ -540,6 +541,8 @@ async def _phone_save(hass, coordinator, connection, msg, role):
     phone = msg["phone"]
     if not phone.get("id") or not phone.get("name"):
         raise HomeAssistantError("A phone needs an id and a name")
+    if phone.get("notify") and not NOTIFY_PATTERN.match(str(phone["notify"])):
+        raise HomeAssistantError("notify must look like notify.<name>")
     phones = coordinator.store.data["phones"]
     for index, existing in enumerate(phones):
         if existing["id"] == phone["id"]:
@@ -571,9 +574,13 @@ async def _phone_test(hass, coordinator, connection, msg, role):
     service = resolve_notify_service(hass, phone)
     if service is None:
         return {"sent": False}
-    domain, _, name = service.partition(".")
+    if not NOTIFY_PATTERN.match(service):
+        return {"sent": False}
     await hass.services.async_call(
-        domain, name, {"title": "Shabbat Clock", "message": "Test"}, blocking=True
+        "notify",
+        service.partition(".")[2],
+        {"title": "Shabbat Clock", "message": "Test"},
+        blocking=True,
     )
     return {"sent": True}
 
@@ -838,7 +845,10 @@ async def _users_list(hass, coordinator, connection, msg, role):
 @command(
     "users/set_role",
     ROLE_ADMIN,
-    {vol.Required("user"): str, vol.Required("role"): vol.In(list(access.ROLES))},
+    {
+        vol.Required("user"): str,
+        vol.Required("role"): vol.In([r for r in access.ROLES if r != access.ROLE_ADMIN]),
+    },
 )
 async def _users_set_role(hass, coordinator, connection, msg, role):
     await access.async_set_role(
@@ -912,6 +922,14 @@ async def _config_import(hass, coordinator, connection, msg, role):
     for raw in config.get("devices", []):
         fields = normalize_device_fields(raw)
         if registry.entities.get_entry(fields["entity"]) is None:
+            skipped.append(f"device:{raw['id']}")
+            continue
+        # Same checks as device/save. Acknowledgements are never imported: nobody in this
+        # house gave them, so a device that needs one is skipped and must be set up again.
+        fields["safety"] = {**fields["safety"], "acks": [], "allow_auto_on": False}
+        try:
+            fields = coordinator.devices._validate(fields, creating=True)
+        except DeviceError:
             skipped.append(f"device:{raw['id']}")
             continue
         devices[raw["id"]] = Device(

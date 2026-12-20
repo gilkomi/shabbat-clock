@@ -53,7 +53,9 @@ async def async_role(hass: HomeAssistant, store: ShabbatStore, user_id: str | No
         return ROLE_NONE
     if user.is_admin or user.is_owner:
         return ROLE_ADMIN
-    return _users(store)["roles"].get(user_id, default_role(store))
+    stored = _users(store)["roles"].get(user_id, default_role(store))
+    # "admin" belongs to Home Assistant administrators only (also for older stored data)
+    return ROLE_MEMBER if stored == ROLE_ADMIN else stored
 
 
 async def async_require(
@@ -78,6 +80,8 @@ async def async_set_role(
     """Give a user a role. Administrators and yourself cannot be changed."""
     if role not in ROLES:
         raise RoleError(f"Unknown role {role}")
+    if role == ROLE_ADMIN:
+        raise RoleError("Only a Home Assistant administrator is an administrator")
     user = await hass.auth.async_get_user(target_id)
     if user is None:
         raise RoleError("Unknown user")

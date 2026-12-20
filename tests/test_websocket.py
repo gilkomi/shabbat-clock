@@ -505,3 +505,41 @@ async def test_a_vendor_profile_suggests_a_cycle_for_a_known_appliance(api, hass
     other = registry.async_get_or_create("button", "other", "x_start", suggested_object_id="x")
     nothing = (await api.send("admin", "device/suggest_cycle", entity=other.entity_id))["result"]
     assert nothing["suggestion"] is None
+
+
+async def test_admin_role_cannot_be_given_to_a_non_administrator(api, hass):
+    viewer = api.users["viewer"]
+    assert (await api.send("admin", "users/set_role", user=viewer.id, role="admin"))[
+        "success"
+    ] is False
+    with pytest.raises(access.RoleError):
+        await access.async_set_role(hass, api.c.store, viewer.id, "admin", by=None)
+    # an "admin" role left in older stored data counts as member only
+    api.c.store.data["users"]["roles"][viewer.id] = "admin"
+    assert await access.async_role(hass, api.c.store, viewer.id) == "member"
+
+
+async def test_phone_notify_must_be_a_notify_service(api, hass):
+    bad = {"id": "p1", "name": "P", "notify": "lock.unlock"}
+    assert (await api.send("admin", "phone/save", phone=bad))["success"] is False
+    good = {"id": "p1", "name": "P", "notify": "notify.mobile_app_p"}
+    assert (await api.send("admin", "phone/save", phone=good))["success"] is True
+
+
+async def test_import_runs_devices_through_validation_and_drops_acks(api, hass):
+    gadgets = Gadgets(hass)
+    gadgets.add("switch", "plug", "on")
+    await api.send("admin", "device/save", fields={"name": "Plug", "entity": "switch.plug"})
+    exported = (await api.send("admin", "config/export"))["result"]
+    exported["devices"][0]["safety"] = {
+        **exported["devices"][0]["safety"],
+        "allow_auto_on": True,
+        "acks": [{"by": "someone-else", "at": "2026-01-01T00:00:00"}],
+        "max_continuous_on_minutes": 30,
+    }
+    resp = await api.send("admin", "config/import", config=exported)
+    assert resp["success"], resp
+    result = resp["result"]
+    assert result["devices"] == 1
+    saved = api.c.store.data["devices"]["plug"]["safety"]
+    assert saved["acks"] == [] and saved["allow_auto_on"] is False
